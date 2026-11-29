@@ -24,6 +24,13 @@ module jt9346_16b8b #(
     CW=AW,  // bits between the 2-bit op command and the data
     DW=8
 ) (
+`ifdef CPS1_SAVESTATE
+    input           ss_req, ss_wr, ss_hold, ss_regs_wr,
+    input  [AW-1:0] ss_addr,
+    input    [15:0] ss_din,
+    output [DW-1:0] ss_dout,
+    output [15:0]   ss_regs_dout,
+`endif
     input           rst,        // system reset
     input           clk,        // system clock
     // chip interface
@@ -43,6 +50,16 @@ module jt9346_16b8b #(
 );
 
 jt9346_16b8b_configurable #(.AW(AW), .CW(CW), .DW(DW)) u_eeprom(
+`ifdef CPS1_SAVESTATE
+    .ss_req      ( ss_req       ),
+    .ss_wr       ( ss_wr        ),
+    .ss_hold     ( ss_hold      ),
+    .ss_regs_wr  ( ss_regs_wr   ),
+    .ss_addr     ( ss_addr      ),
+    .ss_din      ( ss_din       ),
+    .ss_dout     ( ss_dout      ),
+    .ss_regs_dout( ss_regs_dout ),
+`endif
     .rst       ( rst       ),
     .clk       ( clk       ),
     .sclk      ( sclk      ),
@@ -68,6 +85,13 @@ module jt9346_16b8b_configurable #(
     DW=8,
     CW_SHORT=CW // Optional alternate command length
 ) (
+`ifdef CPS1_SAVESTATE
+    input           ss_req, ss_wr, ss_hold, ss_regs_wr,
+    input  [AW-1:0] ss_addr,
+    input    [15:0] ss_din,
+    output [DW-1:0] ss_dout,
+    output [15:0]   ss_regs_dout,
+`endif
     input           rst,        // system reset
     input           clk,        // system clock
     // chip interface
@@ -151,6 +175,13 @@ module jt9346_16b8b_configurable #(
     endgenerate
 
     jt9346_configurable #(.AW(AW),.DW(DW),.CW(CW),.CW_SHORT(CW_SHORT)) u_jt9346 (
+`ifdef CPS1_SAVESTATE
+        .ss_hold    ( ss_hold      ),
+        .ss_regs_wr ( ss_regs_wr   ),
+        .ss_addr    ( ss_addr[2:0] ),
+        .ss_din     ( ss_din       ),
+        .ss_regs_dout( ss_regs_dout ),
+`endif
         .rst        ( rst       ),        // system reset
         .clk        ( clk       ),        // system clock
         // chip interface
@@ -161,13 +192,23 @@ module jt9346_16b8b_configurable #(
         .short_cmd  ( short_cmd ),
         // Dump access
         .dump_clk   ( dump_clk  ),
+`ifdef CPS1_SAVESTATE
+        .dump_addr  ( ss_req ? ss_addr : dx_addr ),
+        .dump_we    ( ss_req ? ss_wr : dx_we ),
+        .dump_din   ( ss_req ? ss_din[DW-1:0] : dx_din ),
+`else
         .dump_addr  ( dx_addr   ),
         .dump_we    ( dx_we     ),
         .dump_din   ( dx_din    ),
+`endif
         .dump_dout  ( dx_dout   ),
         // NVRAM contents changed
         .dump_clr   ( dump_clr  ),   // Clear the flag
         .dump_flag  ( dump_flag )   // There was a write
     );
+
+`ifdef CPS1_SAVESTATE
+    assign ss_dout = dx_dout;
+`endif
 
 endmodule

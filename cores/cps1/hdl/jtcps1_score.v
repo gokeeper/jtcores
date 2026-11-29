@@ -72,6 +72,16 @@ jtframe_dual_ram16 #(.AW(11)) u_code(
 // x8 protocol. The patched program uses a separate x16 chip for the extension.
 // Defaults and saved NVRAM can arrive before the ROM selects the score PROM.
 jt9346_16b8b_configurable #(.AW(10),.CW_SHORT(6),.DW(16)) u_score_eeprom(
+`ifdef CPS1_SAVESTATE
+    .ss_req     ( 1'b0                 ),
+    .ss_wr      ( 1'b0                 ),
+    .ss_hold    ( 1'b0                 ),
+    .ss_regs_wr ( 1'b0                 ),
+    .ss_addr    ( 10'd0                ),
+    .ss_din     ( 16'd0                ),
+    .ss_dout    (                      ),
+    .ss_regs_dout(                     ),
+`endif
     .rst        ( rst                  ),
     .clk        ( clk                  ),
     .sclk       ( serial[1]            ),
