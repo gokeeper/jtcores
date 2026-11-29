@@ -66,7 +66,8 @@ reg         ss_local_ack;
 wire        ss_local_wr = ss_word_wr && ss_word_req;
 wire        ss_work_req = ss_word_req && ss_wram_sel;
 
-always @(posedge clk) ss_local_ack <= ss_word_req && !ss_reset;
+always @(posedge clk) ss_local_ack <= ss_word_req && !ss_reset &&
+    (!(ss_ee_sel || ss_ee_regs) || !ioctl_ram);
 
 assign ss_word_ack  = ss_wram_sel ? ss_wram_ack : ss_vram_sel ? ss_vram_ack :
                       ss_main_regs || ss_sound_sel ? ss_slow_ack : ss_local_ack;
@@ -83,9 +84,19 @@ assign ss_word_dout =
 assign ddr_burstcnt = 8'd1;
 assign ddr_be = 8'hff;
 
+// The high-score MRA changes one reserved header byte. Its original value
+// is hashed here so version 2 states from the same ROM remain compatible.
+`ifdef CPS_HISCORE
+wire [7:0] ss_rom_data = header && ioctl_addr==63 && ioctl_dout==HS_PROFILE ? 8'hff : ioctl_dout;
+wire       ss_ram_ready = hs_bus_idle && !ioctl_ram;
+`else
+wire [7:0] ss_rom_data = ioctl_dout;
+wire       ss_ram_ready = !ioctl_ram;
+`endif
+
 jtcps1_savestate #(.PAYLOAD_QWORDS(STATE_QWORDS)) u_savestate(
-    .clk(clk), .rst(ss_reset), .allow(!ioctl_ram),
-    .lvbl(LVBL), .rom_load(ioctl_rom), .rom_wr(ioctl_wr && !ioctl_ram), .rom_data(ioctl_dout),
+    .clk(clk), .rst(ss_reset), .allow(!ioctl_ram), .ram_ready(ss_ram_ready),
+    .lvbl(LVBL), .rom_load(ioctl_rom), .rom_wr(ioctl_wr && !ioctl_ram), .rom_data(ss_rom_data),
     .slot(ss_slot), .save(ss_save), .load(ss_load),
     .busy(ss_busy), .info_req(ss_info_req), .info(ss_info),
     .park_main(ss_main_park), .park_sound(ss_sound_park), .resume(ss_resume),

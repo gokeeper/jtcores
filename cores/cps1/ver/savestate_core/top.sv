@@ -29,6 +29,7 @@ module top(
     output [15:0] z80_pc,
     output [22:0] main_pc,
     output [7:0] nvram_byte, main_to_z80,
+    output nvram_upload_req, hiscore_bus_req,
     output [15:0] dsp_word, dsp_pc, dsp_sample_l, dsp_sample_r,
     output dsp_sample
 );
@@ -78,6 +79,7 @@ jtcps1_game_sdram wrapper(
     .ddr_busy(game_busy), .ddr_dout(ddr_dout), .ddr_dout_ready(game_ready),
     .ioctl_addr(ioctl_addr), .ioctl_dout(ioctl_dout), .ioctl_wr(ioctl_wr), .ioctl_rom(ioctl_rom), .ioctl_ram(ioctl_ram),
     .ioctl_cart(1'b0), .ioctl_din(nvram_byte), .dwnld_busy(), .data_read(data_read),
+    .nvram_upload_req(nvram_upload_req),
     .ba0_addr(ba0_addr), .ba1_addr(ba1_addr), .ba2_addr(ba2_addr), .ba3_addr(ba3_addr),
     .ba_rd(ba_rd), .ba_wr(ba_wr), .ba_dst(ba_dst), .ba_dok(ba_dok), .ba_rdy(ba_rdy), .ba_ack(ba_ack),
     .ba0_din(ba0_din), .ba0_dsn(ba0_dsn), .ba1_din(), .ba2_din(), .ba3_din(), .ba1_dsn(), .ba2_dsn(), .ba3_dsn(),
@@ -113,4 +115,9 @@ assign ddr_phase = wrapper.u_game.u_savestate.u_ddr.phase;
 assign ss_word_addr = wrapper.u_game.ss_word_addr;
 assign z80_pc = wrapper.u_game.u_sound.A;
 assign main_pc = wrapper.u_game.u_main.A;
+assign hiscore_bus_req = wrapper.u_game.hs_req;
+always @(posedge clk) begin
+    if(!rst && wrapper.u_game.hs_cs && wrapper.u_game.ss_work_req)
+        $fatal(1,"High scores and save states requested work RAM at the same time");
+end
 endmodule

@@ -52,6 +52,10 @@ DMA caches, sound RAM, and the Pang! 3 EEPROM. The YM2151 registers are
 replayed on load, so active notes restart and timer phase can shift. An OKI
 sample playing at the time of the save ends when the state is loaded.
 
+With the matching MRA for **Captain Commando (Japan 911202)** (`captcommj`),
+open the MiSTer menu after entering a high score to save it. Scores are
+restored automatically after the game initializes its tables on the next launch.
+
 ## MiST
 
 You need to generate the .rom file using this [tool](https://github.com/sebdel/mra-tools-c/tree/master/release). Basically call it like this:

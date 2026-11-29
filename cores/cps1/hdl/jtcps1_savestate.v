@@ -3,7 +3,7 @@
 module jtcps1_savestate #(
     parameter [15:0] PAYLOAD_QWORDS = 16'h8e82
 )(
-    input             clk, rst, allow,
+    input             clk, rst, allow, ram_ready,
     input             lvbl, rom_load, rom_wr,
     input      [ 7:0] rom_data,
     input      [ 1:0] slot,
@@ -131,7 +131,7 @@ always @(posedge clk) begin
                 wait_count  <= 0;
                 phase       <= WAIT_VBL;
             end
-            WAIT_VBL: if(next_vblank) begin
+            WAIT_VBL: if(next_vblank && ram_ready) begin
                 request_main <= 1;
                 wait_count   <= 0;
                 phase        <= MAIN;

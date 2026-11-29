@@ -149,7 +149,7 @@ struct Fixture {
         return trace;
     }
 #endif
-    void boot() {
+    void boot(bool score_mra = false) {
         top.rst=1;
         top.ioctl_rom=1;
         for(int n=0;n<20;++n) tick();
@@ -159,9 +159,9 @@ struct Fixture {
             // model. Load the DSP firmware through the game's ROM port.
             // Encoded range starts for audio, samples, graphics and DSP.
             const uint8_t starts[] = {4,0,5,0,6,0,8,0};
-            write_ioctl(i, i<8 ? starts[i] : 0);
+            write_ioctl(i, i<8 ? starts[i] : i==63 ? (score_mra ? 2 : 0xff) : 0);
 #else
-            write_ioctl(i,0);
+            write_ioctl(i, i==63 ? (score_mra ? 1 : 0xff) : 0);
 #endif
         }
 #ifdef CPS15_TEST
@@ -300,8 +300,29 @@ struct Fixture {
         restore(0, true);
         for (unsigned i : {2,1}) restore(i);
         top.turbo = 1;
-        boot();
+        boot(true);
         restore(1);
+        std::puts("Loaded a v2 state created before enabling high-score metadata");
+#ifdef CPS15_TEST
+        mem[work+0x3bec]=0xff00;
+        mem[work+0x3c27]=0x0010;
+        const auto score_addr=work+0x31b5;
+#else
+        mem[work]=0x0800;
+        mem[work+0xc6]=0x0001;
+        const auto score_addr=work+1;
+#endif
+        // Let two complete captures settle the baseline after the load.
+        for(int frame=0; frame<3; ++frame) {
+            until([&]{return top.hiscore_bus_req;}, "high-score capture started");
+            until([&]{return !top.hiscore_bus_req;}, "high-score capture finished");
+        }
+        until([&]{return top.hiscore_bus_req;}, "overlapping high-score request");
+        request(false,0);
+        until([&]{return !top.busy;}, "save state after overlapping high-score request");
+        check(ddr[1]==ddr[slot_size+1], "high-score metadata preserved v2 state identity");
+        mem[score_addr]=0x1234;
+        until([&]{return top.nvram_upload_req;}, "high-score upload after save state");
         check(rotated_during_snapshot != 0,"rotation shared the DDR port during snapshots");
 #ifdef CPS15_TEST
         std::puts("PASS CPS1.5 four-slot full game simulation with QSound");

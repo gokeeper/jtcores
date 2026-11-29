@@ -18,6 +18,10 @@ module jtcps1_ram(
     input             rst,      // must not be held during the SDRAM erase
     input             clk,      // graphics/SDRAM clock
     input             clk_cpu,
+`ifdef CPS_HISCORE
+    input             hs_cs,
+    input      [15:1] hs_addr,
+`endif
     // 68000
     input             main_ram_cs,
     input             main_vram_cs,
@@ -45,14 +49,20 @@ module jtcps1_ram(
 );
 
 wire [20:1] cpu_ram_addr = { main_ram_cs | main_oram_cs, main_ram_cs, 1'b0, main_addr };
+assign ram_addr =
 `ifdef CPS1_SAVESTATE
-assign ram_addr = ss_work_req ? {5'b11000, ss_addr[14:0]} : cpu_ram_addr;
+    ss_work_req ? {5'b11000, ss_addr[14:0]} :
+`endif
+`ifdef CPS_HISCORE
+    hs_cs ? {5'b11000, hs_addr} :
+`endif
+    cpu_ram_addr;
+
+`ifdef CPS1_SAVESTATE
 assign ss_work_dout = ram_data;
 assign ss_work_ack  = ss_work_req && ram_ok;
 assign ss_video_dout= dma_data;
 assign ss_video_ack = ss_video_req && dma_ok;
-`else
-assign ram_addr = cpu_ram_addr;
 `endif
 
 `ifdef CPS_VRAM
@@ -62,6 +72,9 @@ wire        bram_ok;
 assign ram_cs    = main_ram_cs | main_oram_cs
 `ifdef CPS1_SAVESTATE
                  | ss_work_req
+`endif
+`ifdef CPS_HISCORE
+                 | hs_cs
 `endif
                  ;
 assign vram_cs   = 0;
