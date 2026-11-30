@@ -85,8 +85,13 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          submodules: 'recursive'
-          token: ${{ secrets.PAT || github.token }}
+          ref: 37faa62e5ddd1dac6684999de6fe3169dbe832d3
+          persist-credentials: false
+
+      - name: Fetch CPS build dependencies
+        run: |
+          git submodule update --init --depth 1 modules/fx68k modules/jt51 modules/jt6295 modules/jtdsp16
+          test "$(git rev-parse HEAD)" = 37faa62e5ddd1dac6684999de6fe3169dbe832d3
 
       - id: compile
         run: |
