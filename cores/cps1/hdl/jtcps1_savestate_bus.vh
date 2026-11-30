@@ -87,7 +87,7 @@ assign ddr_be = 8'hff;
 // The high-score MRA changes one reserved header byte. Its original value
 // is hashed here so version 2 states from the same ROM remain compatible.
 `ifdef CPS_HISCORE
-wire [7:0] ss_rom_data = header && ioctl_addr==63 && ioctl_dout==HS_PROFILE ? 8'hff : ioctl_dout;
+wire [7:0] ss_rom_data = header && ioctl_addr==63 ? 8'hff : ioctl_dout;
 wire       ss_ram_ready = hs_bus_idle && !ioctl_ram;
 `else
 wire [7:0] ss_rom_data = ioctl_dout;

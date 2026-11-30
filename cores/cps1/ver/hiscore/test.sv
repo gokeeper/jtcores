@@ -1,9 +1,11 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 
 module hiscore_case #(parameter PROFILE=1)(output reg done=0);
-localparam CAPTCOMM=PROFILE==1;
-localparam LENGTH=CAPTCOMM ? 404 : 134;
-localparam [15:1] SCORE = CAPTCOMM ? 15'h0001 : 15'h31b5;
+localparam CAPTCOMM=PROFILE==1, WOF=PROFILE==2, FINAL_FIGHT=PROFILE==13;
+localparam LENGTH=CAPTCOMM ? 404 : WOF ? 134 : FINAL_FIGHT ? 63 : 306;
+localparam [15:1] FIRST = CAPTCOMM ? 15'h0000 : WOF ? 15'h31b4 :
+                         FINAL_FIGHT ? 15'h4286 : 15'h25d4;
+localparam [15:1] SCORE = FIRST+15'd1;
 
 reg clk=0;
 always #5 clk=~clk;
@@ -16,6 +18,7 @@ wire enabled, upload_req, busreq, ram_cs, ram_we;
 wire [7:0] ioctl_din;
 wire [7:0] eeprom_dout;
 wire [15:1] ram_addr;
+wire [1:0] ram_dsn;
 wire [15:0] ram_din;
 reg [15:0] ram_data=0;
 reg busack=0, ram_ok=0;
@@ -24,7 +27,7 @@ reg [15:0] memory[0:32767];
 reg [7:0] file_image[128:135+LENGTH];
 integer writes=0, uploads=0;
 
-jtcps1_hiscore #(.PROFILE(PROFILE)) dut(.*);
+jtcps1_hiscore dut(.*);
 
 // The top level selects the original EEPROM for the first 128 bytes.
 jt9346_16b8b #(.DW(8),.AW(7)) eeprom(
@@ -46,7 +49,8 @@ always @(posedge clk) begin
         ram_data <= memory[ram_addr];
         ram_ok <= 1;
         if(ram_we) begin
-            memory[ram_addr] <= ram_din;
+            if(!ram_dsn[1]) memory[ram_addr][15:8] <= ram_din[15:8];
+            if(!ram_dsn[0]) memory[ram_addr][ 7:0] <= ram_din[ 7:0];
             writes <= writes+1;
         end
     end
@@ -76,9 +80,20 @@ task initialize_game;
     if(CAPTCOMM) begin
         memory[15'h0000]=16'h0800;
         memory[15'h00c6]=16'h0001;
-    end else begin
+    end else if(WOF) begin
+        memory[FIRST]=0;
         memory[15'h3bec]=16'hff00;
         memory[15'h3c27]=16'h0010;
+    end else if(FINAL_FIGHT) begin
+        memory[FIRST]=16'hff00;
+        memory[15'h42a3]=16'h5000;
+    end else begin
+        memory[FIRST]=0;
+        memory[15'h25de]=16'h0100;
+        memory[15'h25e8]=16'h0100;
+        memory[15'h25f2]=16'h0100;
+        memory[15'h266b]=16'hff00;
+        memory[15'h266c]=16'h0034;
     end
 endtask
 
@@ -127,9 +142,7 @@ initial begin
     end
     ioctl_ram=0;
     tick();
-    memory[15'h0000]=0;
-    memory[15'h00c6]=0;
-    memory[15'h3bec]=0;
+    memory[FIRST]=16'h1234;
     sample_frame();
     sample_frame();
     ioctl_addr=128;
@@ -165,15 +178,18 @@ initial begin
 
     boot(PROFILE);
     memory[SCORE]=0;
+    if(FINAL_FIGHT) memory[15'h42a3][7:0]=8'h47;
     write_file(0,136+LENGTH);
     rst=0;
     sample_frame();
     sample_frame();
-    if(memory[SCORE]!=16'h1234 || writes!=LENGTH/2 || uploads!=2)
+    if(memory[SCORE]!=16'h1234 || writes!=LENGTH || uploads!=2)
         $fatal(1,"Valid file did not restore exactly once");
+    if(FINAL_FIGHT && memory[15'h42a3][7:0]!=8'h47)
+        $fatal(1,"Odd-sized range overwrote neighboring RAM");
     sample_frame();
     sample_frame();
-    if(writes!=LENGTH/2 || uploads!=2) $fatal(1,"Restore repeated or marked scores dirty");
+    if(writes!=LENGTH || uploads!=2) $fatal(1,"Restore repeated or marked scores dirty");
 
     // A full save-state load can rewind the score table without saving it.
     memory[SCORE]=16'h4321;
@@ -197,7 +213,7 @@ initial begin
     rst=0;
     sample_frame();
     sample_frame();
-    if(memory[SCORE] || writes!=LENGTH/2) $fatal(1,"Bad CRC restored a score");
+    if(memory[SCORE] || writes!=LENGTH) $fatal(1,"Bad CRC restored a score");
 
     boot(PROFILE);
     file_image[138]=8'h12;
@@ -206,7 +222,7 @@ initial begin
     rst=0;
     sample_frame();
     sample_frame();
-    if(memory[SCORE] || writes!=LENGTH/2) $fatal(1,"Another set restored a score");
+    if(memory[SCORE] || writes!=LENGTH) $fatal(1,"Another set restored a score");
 
     boot(PROFILE);
     file_image[131]=PROFILE;
@@ -214,18 +230,20 @@ initial begin
     rst=0;
     sample_frame();
     sample_frame();
-    if(memory[SCORE] || writes!=LENGTH/2) $fatal(1,"Truncated data restored a score");
+    if(memory[SCORE] || writes!=LENGTH) $fatal(1,"Truncated data restored a score");
     done=1;
 end
 endmodule
 
 module test;
-wire captcomm_done, wof_done;
+wire captcomm_done, wof_done, ffight_done, qadjr_done;
 hiscore_case #(.PROFILE(1)) captcomm(captcomm_done);
 hiscore_case #(.PROFILE(2)) wof(wof_done);
+hiscore_case #(.PROFILE(13)) ffight(ffight_done);
+hiscore_case #(.PROFILE(34)) qadjr(qadjr_done);
 
 initial begin
-    wait(captcomm_done && wof_done);
+    wait(captcomm_done && wof_done && ffight_done && qadjr_done);
     $display("PASS");
     $finish;
 end

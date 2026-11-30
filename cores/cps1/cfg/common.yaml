@@ -23,6 +23,7 @@ cps1:
   - when: [ CPS_HISCORE ]
     get:
     - jtcps1_hiscore.v
+    - jtcps1_hiscore_profiles.v
 jtframe:
   - from: cpu
     get:

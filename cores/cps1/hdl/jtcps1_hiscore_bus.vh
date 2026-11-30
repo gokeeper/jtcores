@@ -1,15 +1,11 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 
 `ifdef CPS_HISCORE
-`ifdef CPS15
-localparam [7:0] HS_PROFILE = 8'd2;
-`else
-localparam [7:0] HS_PROFILE = 8'd1;
-`endif
 wire        hs_enabled, hs_req, hs_cs, hs_we;
 wire [ 7:0] hs_dout, eeprom_dout;
 wire [15:1] hs_addr;
 wire [15:0] hs_data;
+wire [ 1:0] hs_dsn;
 wire        eeprom_io = ioctl_ram && (!hs_enabled || ioctl_addr<128);
 (* altera_attribute = "-name SYNCHRONIZER_IDENTIFICATION FORCED_IF_ASYNCHRONOUS" *)
 reg         hs_req_meta, hs_req_cpu, hs_ack_meta, hs_ack, hs_owner_meta, hs_owner_game;
@@ -43,19 +39,20 @@ assign {ram_we, ram_din, ram_dsn} =
 `ifdef CPS1_SAVESTATE
     ss_work_req ? {ss_word_wr, ss_word_din, 2'b00} :
 `endif
-    hs_cs ? {hs_we, hs_data, 2'b00} : {~main_rnw, main_dout, dsn};
+    hs_cs ? {hs_we, hs_data, hs_dsn} : {~main_rnw, main_dout, dsn};
 assign ioctl_din = hs_enabled && ioctl_addr>=128 ? hs_dout : eeprom_dout;
 wire busreq_cpu = hs_owner || (busreq && !turbo);
 assign busack = (busack_cpu && !hs_owner) || turbo;
 
-jtcps1_hiscore #(.PROFILE(HS_PROFILE)) u_hiscore(
+jtcps1_hiscore u_hiscore(
     .clk(clk), .rst(rst96), .rom(nvram_rom), .frame(!LVBL), .running(hs_running),
     .state_loaded(hs_state_loaded),
     .header(header), .ioctl_ram(ioctl_ram), .ioctl_wr(ioctl_wr),
     .ioctl_addr({1'b0,ioctl_addr[25:0]}), .ioctl_dout(ioctl_dout), .ioctl_din(hs_dout),
     .enabled(hs_enabled), .upload_req(nvram_upload_req),
     .busreq(hs_req), .busack(hs_ack), .ram_cs(hs_cs), .ram_we(hs_we),
-    .ram_addr(hs_addr), .ram_din(hs_data), .ram_data(ram_data), .ram_ok(ram_ok)
+    .ram_addr(hs_addr), .ram_dsn(hs_dsn), .ram_din(hs_data),
+    .ram_data(ram_data), .ram_ok(ram_ok)
 );
 `else
 assign {ram_we, ram_din, ram_dsn} =

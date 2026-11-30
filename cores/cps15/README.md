@@ -53,9 +53,9 @@ copies of the pinned JTDSP16 sources using GNU `patch`. Run
 `cores/cps1/ver/savestate_core/sim.sh cps15` to exercise all four slots
 with synthetic programs for the 68000, Z80, and DSP.
 
-With the matching MRA for **Warriors of Fate (Japan 921031)** (`wofj`),
-open the MiSTer menu after entering a high score to save it. Scores are
-restored automatically after the game initializes its tables on the next launch.
+High-score saving is available for 18 CPS1.5 sets with matching MRAs. Open the
+MiSTer menu after entering a high score to save it. Scores are restored
+automatically after the game initializes its tables on the next launch.
 
 ## MiST
 
