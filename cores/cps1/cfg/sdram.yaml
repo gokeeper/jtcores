@@ -5,7 +5,7 @@ params:
   - { name: SND_OFFSET,  value: "23'h38_0000" }
   - { name: CPS_OBJ_LATCH }                                 # set in common.def
 download:
-  prom: [ firmware ]
+  prom: [ firmware, scorecode ]
 sdram:
   banks:
     - buses:   # bank 0

@@ -30,6 +30,14 @@ wire [ 7:0] cfg_data;
 // EEPROM
 wire        sclk, sdi, sdo, scs;
 
+`ifdef MISTER
+wire [11:1] score_addr;
+wire [15:0] score_data;
+wire [ 2:0] score_serial;
+wire [ 7:0] settings_dout;
+wire        score_present, score_sdo, settings_wr;
+`endif
+
 assign { dipsw_c, dipsw_b, dipsw_a } = dipsw[23:0];
 
 wire [15:0] fave;
@@ -105,6 +113,13 @@ jtcps1_main u_main(
     .rom_addr    ( main_addr        ),
     .rom_data    ( main_data        ),
     .rom_ok      ( main_ok          ),
+`ifdef MISTER
+    .score_present( score_present   ),
+    .score_addr   ( score_addr      ),
+    .score_data   ( score_data      ),
+    .score_serial ( score_serial    ),
+    .score_sdo    ( score_sdo       ),
+`endif
     // DIP switches
     .dip_pause   ( dip_pause        ),
     .dip_test    ( dip_test         ),
@@ -325,6 +340,31 @@ jtcps1_header u_header(
     .pang3      ( pang3           )
 );
 
+`ifdef MISTER
+jtcps1_score #(.HEADER_ADDR(6'd6)) u_score(
+    .clk           ( clk           ),
+    .rst           ( rst96         ),
+    .clk_cpu       ( clk48         ),
+    .header        ( header        ),
+    .ioctl_wr      ( ioctl_wr      ),
+    .ioctl_ram     ( ioctl_ram     ),
+    .ioctl_addr    ( ioctl_addr[25:0] ),
+    .ioctl_dout    ( ioctl_dout    ),
+    .settings_dout ( settings_dout ),
+    .ioctl_din     ( ioctl_din     ),
+    .settings_wr   ( settings_wr   ),
+    .prom_we       ( prom_we       ),
+    .prog_addr     ( prog_addr[15:0] ),
+    .prog_data     ( prog_data[7:0] ),
+    .firmware_we   (               ),
+    .score_addr    ( score_addr    ),
+    .score_data    ( score_data    ),
+    .score_present ( score_present ),
+    .serial        ( score_serial  ),
+    .serial_out    ( score_sdo     )
+);
+`endif
+
 jtcps1_eeprom u_eeprom(
     .rst        ( rst96           ),
     .clk        ( clk             ),
@@ -334,8 +374,13 @@ jtcps1_eeprom u_eeprom(
     .scs        ( scs             ),
     .ioctl_addr ( ioctl_addr[7:0] ),
     .ioctl_dout ( ioctl_dout      ),
+`ifdef MISTER
+    .ioctl_din  ( settings_dout   ),
+    .ioctl_wr   ( settings_wr     ),
+`else
     .ioctl_din  ( ioctl_din       ),
     .ioctl_wr   ( ioctl_wr        ),
+`endif
     .ioctl_ram  ( ioctl_ram       )
 );
 

@@ -53,11 +53,11 @@ func (args *Args) build_patch_sources(machines []ParsedMachine) (asset_errors, f
 			(args.GeneratePatches && (source.Profiles == "" || source.Assembly == "")) {
 			return nil, fmt.Errorf("invalid ROM.patch_sources entry %q", source.Altversion)
 		}
-		if source.Format != "cps2" {
+		if source.Format != "cps1" && source.Format != "cps2" {
 			return nil, fmt.Errorf("unknown ROM patch source format %q", source.Format)
 		}
 		if cfg.Header.len != 64 {
-			return nil, fmt.Errorf("CPS2 patch sources require a 64-byte ROM header, got %d", cfg.Header.len)
+			return nil, fmt.Errorf("%s patch sources require a 64-byte ROM header, got %d", source.Format, cfg.Header.len)
 		}
 		seen[source.Altversion] = true
 	}
@@ -73,7 +73,7 @@ func (args *Args) build_patch_sources(machines []ParsedMachine) (asset_errors, f
 		source.Assembly = filepath.Join(base, source.Assembly)
 		source.Patches = filepath.Join(base, source.Patches)
 		source.Binaries = filepath.Join(base, source.Binaries)
-		err := args.load_cps2_sources(source, selected)
+		err := args.load_patch_sources(source, selected)
 		if args.GeneratePatches && err != nil {
 			return nil, err
 		}
@@ -82,26 +82,28 @@ func (args *Args) build_patch_sources(machines []ParsedMachine) (asset_errors, f
 	return asset_errors, nil
 }
 
-func (args *Args) load_cps2_sources(source patchSource, selected []ParsedMachine) error {
+func (args *Args) load_patch_sources(source patchSource, selected []ParsedMachine) error {
 	cfg := &args.mra_cfg
 	if args.GeneratePatches {
 		if _, err := os.Stat(source.Profiles); err != nil {
 			return fmt.Errorf("variant %q: %w", source.Altversion, err)
 		}
-		jobs, err := prepare_cps2_jobs(source, args.Rom_path, selected)
-		if err != nil {
-			return err
-		}
-		if err := generate_cps2_patches(jobs); err != nil {
-			return err
-		}
-		for _, job := range jobs {
-			bin, toml := source.asset_paths(job.setname)
-			if err := write_patch_asset(bin, job.code); err != nil {
+		if source.Format == "cps1" {
+			if err := args.generate_cps1_sources(source, selected); err != nil {
 				return err
 			}
-			if err := write_patch_toml(toml, job.patches, job.layout.fingerprint, job.code); err != nil {
+		} else {
+			jobs, err := prepare_cps2_jobs(source, args.Rom_path, selected)
+			if err != nil {
 				return err
+			}
+			if err := generate_cps2_patches(jobs); err != nil {
+				return err
+			}
+			for _, job := range jobs {
+				if err := source.write_assets(job.setname, job.layout.fingerprint, job.code, job.patches); err != nil {
+					return err
+				}
 			}
 		}
 	}
@@ -110,7 +112,7 @@ func (args *Args) load_cps2_sources(source patchSource, selected []ParsedMachine
 		if parsed.err != nil || parsed.mra_xml == nil {
 			continue
 		}
-		if err := cfg.load_cps2_asset(source, parsed); err != nil {
+		if err := cfg.load_patch_asset(source, parsed); err != nil {
 			args.stale_patch_mras[patch_variant_setname(parsed.machine.Name, source.Altversion)] = true
 			all_errors = common.JoinErrors(all_errors, fmt.Errorf("%s %q skipped: %w", parsed.machine.Name, source.Altversion, err))
 		}
@@ -127,7 +129,15 @@ func (source patchSource) asset_paths(setname string) (binary, manifest string) 
 	return filepath.Join(source.Binaries, setname+".bin"), filepath.Join(source.Patches, setname+".toml")
 }
 
-func (cfg *Mame2MRA) load_cps2_asset(source patchSource, parsed ParsedMachine) error {
+func (source patchSource) write_assets(setname, fingerprint string, code []byte, patches []ROMPatch) error {
+	bin, manifest := source.asset_paths(setname)
+	if err := write_patch_asset(bin, code); err != nil {
+		return err
+	}
+	return write_patch_toml(manifest, patches, fingerprint, code)
+}
+
+func (cfg *Mame2MRA) load_patch_asset(source patchSource, parsed ParsedMachine) error {
 	setname := parsed.machine.Name
 	bin, toml := source.asset_paths(setname)
 	code, bin_err := os.ReadFile(bin)
@@ -142,17 +152,28 @@ func (cfg *Mame2MRA) load_cps2_asset(source patchSource, parsed ParsedMachine) e
 	if bin_err != nil {
 		return bin_err
 	}
-	if len(code) == 0 || len(code)&1 != 0 || len(code) > cps2_score_size {
+	if len(code) == 0 || len(code)&1 != 0 || len(code) > score_prom_size {
 		return fmt.Errorf("invalid score PROM size %d in %s", len(code), bin)
 	}
-	layout, err := cps2_rom_layout(parsed)
-	if err != nil {
-		return err
+	var size int
+	var fingerprint string
+	if source.Format == "cps1" {
+		layout, err := cps1_rom_layout(parsed, *cfg)
+		if err != nil {
+			return err
+		}
+		size, fingerprint = layout.size, layout.fingerprint
+	} else {
+		layout, err := cps2_rom_layout(parsed)
+		if err != nil {
+			return err
+		}
+		size, fingerprint = layout.size, layout.fingerprint
 	}
 	if err := source.validate_variant(parsed.mra_xml); err != nil {
 		return err
 	}
-	patches, err := read_patch_toml(manifest, setname, source.Altversion, layout.size, layout.fingerprint, code)
+	patches, err := read_patch_toml(manifest, setname, source.Altversion, size, fingerprint, code)
 	if err != nil {
 		return fmt.Errorf("%s: %w", toml, err)
 	}
@@ -180,7 +201,7 @@ func read_patch_toml(file io.Reader, setname, altversion string, limit int, fing
 		return nil, err
 	}
 	if document.ROM.Fingerprint != fingerprint {
-		return nil, fmt.Errorf("stock CPS2 program or key fingerprint has changed")
+		return nil, fmt.Errorf("stock program fingerprint has changed")
 	}
 	if document.ROM.Binary_sha256 != fmt.Sprintf("%x", sha256.Sum256(code)) {
 		return nil, fmt.Errorf("score PROM binary does not match the generated patches")
@@ -315,6 +336,9 @@ func (source patchSource) validate_variant(root *xmlnode.XMLNode) error {
 		return node.GetName() == "nvram" && node.GetAttr("index") == "2"
 	})
 	defaults := rom_by_index(root, "2")
+	if source.Format == "cps1" && nvram == nil && defaults == nil {
+		return nil
+	}
 	if nvram == nil || defaults == nil || len(defaults.GetChildren()) != 1 {
 		return fmt.Errorf("variant %q needs a stock NVRAM section and inline defaults", source.Altversion)
 	}
@@ -334,14 +358,22 @@ func (source patchSource) configure_variant(root, rom *xmlnode.XMLNode) {
 	if source.NvramSize == 0 {
 		return
 	}
-	part := rom_by_index(root, "2").GetChildren()[0]
-	settings := rawdata2bytes(part.GetText())
+	defaults := rom_by_index(root, "2")
+	if defaults == nil {
+		defaults = root.AddNode("rom").AddAttr("index", "2")
+		defaults.AddNode("part")
+	}
+	part := defaults.GetChildren()[0]
 	extended := make([]byte, source.NvramSize)
-	copy(extended, settings)
+	copy(extended, rawdata2bytes(part.GetText()))
 	part.SetText("\n" + strings.TrimRight(hexdump(extended, 16), "\n") + "\n")
-	root.FindMatch(func(node *xmlnode.XMLNode) bool {
+	nvram := root.FindMatch(func(node *xmlnode.XMLNode) bool {
 		return node.GetName() == "nvram" && node.GetAttr("index") == "2"
-	}).ChangeAttr("size", strconv.Itoa(source.NvramSize))
+	})
+	if nvram == nil {
+		nvram = root.AddNode("nvram").AddAttr("index", "2")
+	}
+	nvram.ChangeAttr("size", strconv.Itoa(source.NvramSize))
 	// MiSTer reads this document in order. Upload the program after NVRAM.
 	root.RmNode(rom)
 	root.InsertNode(*rom)

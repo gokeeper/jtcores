@@ -59,6 +59,13 @@ module jtcps1_main(
     output reg  [21:1] rom_addr,
     input       [15:0] rom_data,
     input              rom_ok,
+`ifdef MISTER
+    input              score_present,
+    output      [11:1] score_addr,
+    input       [15:0] score_data,
+    output reg  [ 2:0] score_serial,
+    input              score_sdo,
+`endif
     // DIP switches
     input              dip_pause,
     input              dip_test,
@@ -112,6 +119,23 @@ assign addr      = ram_cs ? {2'b0, A[15:1] } : A[17:1];
 wire UDSn, LDSn;
 assign UDSWn = RnW | UDSn;
 assign LDSWn = RnW | LDSn;
+
+`ifdef MISTER
+wire        score_cs, score_port_cs, score_read_cs;
+reg  [ 1:0] score_read;
+assign score_addr    = A[11:1];
+assign score_cs      = score_present && !ASn && BGACKn && RnW && A[23:12]==12'h500;
+assign score_port_cs = score_present && !ASn && BGACKn && {A,1'b0}==24'h501000;
+assign score_read_cs = score_cs | (score_port_cs & RnW);
+
+always @(posedge clk) begin
+    if( rst || !score_read_cs ) score_read <= 0;
+    else                       score_read <= {score_read[0],1'b1};
+    if( rst ) score_serial <= 0;
+    else if( cpu_cen && score_port_cs && !LDSWn )
+        score_serial <= {cpu_dout[7:6], cpu_dout[0]};
+end
+`endif
 
 // PAL BUF1 16H
 // buf0 = A[23:16]==1001_0000 = 8'h90
@@ -370,7 +394,11 @@ always @(posedge clk) begin
         cpu_din <= 16'hffff;
     end else begin
         sys_sel <= dial_cs | joy_cs | joy3_cs | joy4_cs | sys_cs;
-        cpu_din <= sys_sel              ? sys_data : (
+        cpu_din <=
+`ifdef MISTER
+                    score_read_cs       ? (score_cs ? score_data : {15'd0,score_sdo}) :
+`endif
+                    sys_sel             ? sys_data : (
                    (ram_cs | vram_cs )  ? ram_data : (
                     rom_cs              ? rom_din  : (
                     ppu2_cs             ? mmr_dout : (
@@ -388,6 +416,9 @@ end
 // DTACKn generation
 wire       inta_n;
 wire       bus_cs =   |{
+`ifdef MISTER
+    score_cs, score_port_cs,
+`endif
 `ifdef CPS15
     main2qs_cs,
 `endif
@@ -397,6 +428,9 @@ assign ok_cs = { rom_cs, ram_cs | vram_cs };
 assign ok_in = { rom_ok, ram_ok };
 
 wire       bus_busy = |{
+`ifdef MISTER
+    score_read_cs & ~score_read[1],
+`endif
 `ifdef CPS15
     main2qs_cs & ~main2qs_waitn,
 `endif
@@ -590,6 +624,10 @@ assign RnW     = 1'b1;
 assign addr    = 17'd0;
 assign cpu_dout = 16'd0;
 assign fave    = 16'd0;
+`ifdef MISTER
+assign score_addr = 0;
+initial score_serial = 0;
+`endif
 
 initial begin
     ppu1_cs   = 1'b0;

@@ -201,6 +201,7 @@ regions=[
         { name="pa3-07m.2f", crc="3a4a619d", map="21000000", length=0x100000, offset=0x100000 },
     ] },
     { name="oki", len=0x40000 },
+    { name="scorecode", len=0x1000 },
     { name="aboardplds", skip=true },
     { name="bboardplds", skip=true },
     { name="cboardplds", skip=true },
@@ -208,7 +209,7 @@ regions=[
     { name="pal", skip=true },
 ]
 
-order = ["maincpu", "audiocpu","oki","gfx"]
+order = ["maincpu", "audiocpu","oki","gfx","scorecode"]
 nvram = { machines=["pang3"], defaults=[
     { machine="pang3", data="""\
         00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
@@ -226,7 +227,7 @@ nvram = { machines=["pang3"], defaults=[
 
 [header]
 fill=0xff
-offset={ bits=10, regions=["audiocpu","oki", "gfx"], reverse=true }
+offset={ bits=10, regions=["audiocpu","oki", "gfx", "scorecode"], optional=["scorecode"], reverse=true }
 
 data=[
     { data="20 05 FF FF FF FF 28 2A 2C 2E 30 00 00 32 02 08 20 14 2A 40 44 F3 FF 00", offset=16, setnames=[ "1941", "1941j", "1941r1", "1941u" ] },
@@ -330,3 +331,14 @@ volume = [
     { machine="varth", value=0x5E },
     { machine="willow", value=0x5F },
 ]
+
+[[ROM.patch_sources]]
+format = "cps1"
+profiles = "../hiscore/profiles"
+assembly = "../hiscore/asm"
+patches = "../hiscore/patches"
+binaries = "../hiscore/scorecode"
+region = "scorecode"
+altversion = "High Scores"
+mister_only = true
+nvramsize = 2048

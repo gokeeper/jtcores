@@ -23,8 +23,8 @@ import (
 )
 
 const (
-	cps2_score_base = 0x500000
-	cps2_score_size = 0x1000
+	score_prom_base = 0x500000
+	score_prom_size = 0x1000
 	cps2_jump_size  = 6
 )
 
@@ -247,7 +247,7 @@ func (job *cps2Job) unpack() error {
 	}
 	job.stock = make([]byte, layout.size)
 	for _, part := range layout.program {
-		data, err := read_cps2_part(files[part.Name], part.Size, part.Crc, part.Sha1)
+		data, err := read_patch_member(files[part.Name], part.Size, part.Crc, part.Sha1)
 		if err != nil {
 			return fmt.Errorf("verify ROM member %s: %w", part.Name, err)
 		}
@@ -255,7 +255,7 @@ func (job *cps2Job) unpack() error {
 			job.stock[part.Offset+i], job.stock[part.Offset+i+1] = data[i+1], data[i]
 		}
 	}
-	key, err := read_cps2_part(files[layout.key.Name], len(job.key), layout.key.Crc, layout.key.Sha1)
+	key, err := read_patch_member(files[layout.key.Name], len(job.key), layout.key.Crc, layout.key.Sha1)
 	if err != nil {
 		return fmt.Errorf("verify key %s: %w", layout.key.Name, err)
 	}
@@ -263,7 +263,7 @@ func (job *cps2Job) unpack() error {
 	return nil
 }
 
-func read_cps2_part(file *zip.File, size int, crc, sha string) ([]byte, error) {
+func read_patch_member(file *zip.File, size int, crc, sha string) ([]byte, error) {
 	if file == nil {
 		return nil, fmt.Errorf("missing or ambiguous member")
 	}
@@ -286,6 +286,22 @@ func read_cps2_part(file *zip.File, size int, crc, sha string) ([]byte, error) {
 }
 
 func (job *cps2Job) assemble() ([]byte, map[string]int, error) {
+	code, symbols, err := assemble_score_code(job.source, job.setname)
+	if err != nil {
+		return nil, nil, err
+	}
+	if _, found := symbols["score_parallel_backend"]; found || symbols["score_serial_backend"] != symbols["score_ee_read_word"] {
+		return nil, nil, fmt.Errorf("invalid score backend")
+	}
+	for _, name := range cps2_serial_symbols {
+		if _, err := score_entry_address(code, symbols, name); err != nil {
+			return nil, nil, err
+		}
+	}
+	return code, symbols, nil
+}
+
+func assemble_score_code(source_cfg patchSource, setname string) ([]byte, map[string]int, error) {
 	dir, err := os.MkdirTemp("", "jtframe-m68000-")
 	if err != nil {
 		return nil, nil, err
@@ -294,13 +310,13 @@ func (job *cps2Job) assemble() ([]byte, map[string]int, error) {
 	obj := filepath.Join(dir, "patch.o")
 	elf := filepath.Join(dir, "patch.elf")
 	bin := filepath.Join(dir, "patch.bin")
-	source := filepath.Join(job.source.Assembly, job.setname+".s")
+	source := filepath.Join(source_cfg.Assembly, setname+".s")
 	root := os.Getenv("JTROOT")
 	args := []string{"-m68000", "--register-prefix-optional", "-o", obj, source}
 	if _, err := run_m68000(root, "as", args...); err != nil {
 		return nil, nil, err
 	}
-	if _, err := run_m68000(root, "ld", "-Ttext", fmt.Sprintf("%#x", cps2_score_base), "-e", "0", "-o", elf, obj); err != nil {
+	if _, err := run_m68000(root, "ld", "-Ttext", fmt.Sprintf("%#x", score_prom_base), "-e", "0", "-o", elf, obj); err != nil {
 		return nil, nil, err
 	}
 	if _, err := run_m68000(root, "objcopy", "-O", "binary", "--only-section=.text", elf, bin); err != nil {
@@ -323,16 +339,8 @@ func (job *cps2Job) assemble() ([]byte, map[string]int, error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	if len(code) == 0 || len(code)&1 != 0 || len(code) > cps2_score_size {
-		return nil, nil, fmt.Errorf("invalid CPS2 score PROM size %d", len(code))
-	}
-	if _, found := symbols["score_parallel_backend"]; found || symbols["score_serial_backend"] != symbols["score_ee_read_word"] {
-		return nil, nil, fmt.Errorf("invalid score backend")
-	}
-	for _, name := range cps2_serial_symbols {
-		if _, err := cps2_entry_address(code, symbols, name); err != nil {
-			return nil, nil, err
-		}
+	if len(code) == 0 || len(code)&1 != 0 || len(code) > score_prom_size {
+		return nil, nil, fmt.Errorf("invalid score PROM size %d", len(code))
 	}
 	return code, symbols, nil
 }
@@ -348,9 +356,9 @@ func run_m68000(root, tool string, args ...string) ([]byte, error) {
 	return output, nil
 }
 
-func cps2_entry_address(code []byte, symbols map[string]int, name string) (int, error) {
+func score_entry_address(code []byte, symbols map[string]int, name string) (int, error) {
 	address := symbols[name]
-	if address&1 != 0 || address < cps2_score_base || address >= cps2_score_base+len(code) {
+	if address&1 != 0 || address < score_prom_base || address >= score_prom_base+len(code) {
 		return 0, fmt.Errorf("entry symbol %s is outside the assembled score PROM", name)
 	}
 	return address, nil
@@ -374,7 +382,7 @@ func (job *cps2Job) make_patches() error {
 		}
 	}
 	for _, hook := range job.profile.Hooks {
-		target, err := cps2_entry_address(job.code, job.symbols, hook.Symbol)
+		target, err := score_entry_address(job.code, job.symbols, hook.Symbol)
 		if err != nil {
 			return err
 		}
@@ -393,7 +401,7 @@ func (job *cps2Job) verify_edit(cipher *cps2crypt.Cipher, address *int, digest s
 	if address == nil {
 		return fmt.Errorf("missing edit address")
 	}
-	raw := cps2_slice(job.stock, *address, len(data))
+	raw := patch_slice(job.stock, *address, len(data))
 	if raw == nil || *address&1 != 0 || len(data)&1 != 0 {
 		return fmt.Errorf("invalid edit at %#x", *address)
 	}
@@ -409,7 +417,7 @@ func (job *cps2Job) verify_edit(cipher *cps2crypt.Cipher, address *int, digest s
 		word := cipher.Decrypt(binary.BigEndian.Uint16(raw[i:]), *address+i)
 		binary.BigEndian.PutUint16(plain[i:], word)
 	}
-	if !cps2_verify(plain, digest) {
+	if !verify_patch_hash(plain, digest) {
 		return fmt.Errorf("opcode hash mismatch at %#x", *address)
 	}
 	return job.add_patch(cipher, *address, raw, data)
@@ -453,13 +461,13 @@ func (job *cps2Job) add_patch(cipher *cps2crypt.Cipher, address int, stock, data
 	return nil
 }
 
-func cps2_slice(stock []byte, address, size int) []byte {
+func patch_slice(stock []byte, address, size int) []byte {
 	if address < 0 || size <= 0 || address > len(stock) || size > len(stock)-address {
 		return nil
 	}
 	return stock[address : address+size]
 }
 
-func cps2_verify(data []byte, digest string) bool {
+func verify_patch_hash(data []byte, digest string) bool {
 	return data != nil && fmt.Sprintf("%x", sha256.Sum256(data)) == digest
 }
