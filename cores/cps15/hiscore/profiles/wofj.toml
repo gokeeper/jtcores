@@ -7,7 +7,7 @@ sha256 = "40388185da9bd6bcee88c7ecf56eb3141d45725a16b76ec587636eaa1169e52b"
 symbol = "score_init"
 
 [[hooks]]
-address = 0xc978
-length = 10
-sha256 = "f29ef72e516739293af645c82e05cb6d1086e8f8b136a5cf45ca180302f7547c"
+address = 0xc9d0
+length = 8
+sha256 = "5eb5beb682031af38c9b113d8eeb2b0e609550984fc7c587553e71325217ec14"
 symbol = "score_name_end"

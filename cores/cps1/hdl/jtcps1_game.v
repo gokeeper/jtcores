@@ -35,7 +35,7 @@ wire [11:1] score_addr;
 wire [15:0] score_data;
 wire [ 2:0] score_serial;
 wire [ 7:0] settings_dout;
-wire        score_present, score_sdo, settings_wr;
+wire        score_present, score_sdo, score_active, settings_wr;
 `endif
 
 assign { dipsw_c, dipsw_b, dipsw_a } = dipsw[23:0];
@@ -77,6 +77,7 @@ jtcps1_main u_main(
 `ifdef CPS1_SAVESTATE
     .ss_park      ( ss_main_park48  ),
     .ss_resume    ( ss_resume48     ),
+    .ss_replay    ( ss_replay48     ),
     .ss_entered   ( ss_main_entered48 ),
     .ss_parked    ( ss_main_parked48 ),
     .ss_addr      ( ss_word_addr[2:0] ),
@@ -138,6 +139,7 @@ jtcps1_main u_main(
     .score_addr   ( score_addr      ),
     .score_data   ( score_data      ),
     .score_serial ( score_serial    ),
+    .score_active ( score_active    ),
     .score_sdo    ( score_sdo       ),
 `endif
     // DIP switches

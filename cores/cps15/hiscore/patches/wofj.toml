@@ -2,7 +2,7 @@
 
 [ROM]
 fingerprint = "f6db97cf82546c20da8947d07223c455d77cc0594186749cc3a1b2439a12e378"
-binary_sha256 = "398636fa317e0d19d66a6c86fac202e6efdf73470841588024921c9f474c218e"
+binary_sha256 = "d03a24b7c4cd0349eccc461db9e4b0e52a33ce5f1fd0e48070166ff2f63d48bf"
 
 [[ROM.patches]]
 setname = "wofj"
@@ -13,5 +13,5 @@ data = "f9 4e 50 ?? ?? 00 71 4e"
 [[ROM.patches]]
 setname = "wofj"
 altversion = "High Scores"
-offset = 0xC978
-data = "f9 4e 50 00 10 00 71 4e 71 4e"
+offset = 0xC9D0
+data = "f9 4e 50 00 10 ?? 71 ??"

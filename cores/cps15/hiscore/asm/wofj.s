@@ -1,7 +1,10 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
         .text
         .equ SCORE_PROFILE, 0x0102
-        .equ SCORE_BYTES, 44
+        .equ SCORE_ROWS, 5
+        .equ SCORE_FIRST, 0xff7800
+        .equ SCORE_BEST, 0xff63d4
+        .equ SCORE_VALUE_OFFSET, 0
 
         .globl score_init, score_name_end
 score_init:
@@ -11,12 +14,11 @@ score_init:
         jmp     0x679a
 
 score_name_end:
-        jsr     0xcaa2                  /* finalize the name and character */
-        move.b  #4,0x29(%a6)
+        move.l  #0xd0200000,(%a1)+     /* finish the stock name display */
         move.w  %sr,-(%sp)
         movem.l %d0-%d1/%a0,-(%sp)
-        lea     0xff7807,%a0
-        moveq   #4,%d0
+        lea     SCORE_FIRST+7,%a0
+        moveq   #SCORE_ROWS-1,%d0
 .check_players:
         /* Pending rows hold player 1..3 here. Final character offsets are
          * multiples of four, including the five native defaults. */
@@ -29,12 +31,12 @@ score_name_end:
 .name_pending:
         movem.l (%sp)+,%d0-%d1/%a0
         move.w  (%sp)+,%ccr
-        jmp     0xc982
+        rts
 
 score_ranges:
-        .long   0xff7800                /* five displayed eight-byte rows */
-        .word   40/2-1
-        .long   0xff63d4                /* independent running best */
+        .long   SCORE_FIRST             /* five displayed eight-byte rows */
+        .word   SCORE_ROWS*4-1
+        .long   SCORE_BEST
         .word   4/2-1
         .long   0
 

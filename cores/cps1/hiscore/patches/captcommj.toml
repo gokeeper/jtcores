@@ -2,7 +2,7 @@
 
 [ROM]
 fingerprint = "3d76bb4089ade49c6fa3367a8bb2b6df01f30654b2a53691e18486657a71c91e"
-binary_sha256 = "b28b47aa091ef8acbe577218a52097d11342bbe07c5aa9d7aca376c592db0ba5"
+binary_sha256 = "d04e952062cf3d35794473752477f61af097c0fe8281114c78c0d52e47ff3dc6"
 
 [[ROM.patches]]
 setname = "captcommj"

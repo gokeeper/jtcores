@@ -29,17 +29,22 @@ wire [ 4:0] ss_to_cpu = {ss_main_park, ss_sound_park, ss_resume, ss_hold, ss_rep
 wire        ss_main_park48, ss_sound_park48, ss_resume48, ss_hold48, ss_replay48;
 wire        ss_main_entered48, ss_sound_entered48, ss_main_parked48, ss_sound_parked48, ss_replay_done48;
 wire        ss_main_entered, ss_sound_entered, ss_main_parked, ss_sound_parked, ss_replay_done;
+wire        ss_score_active;
 (* altera_attribute = "-name SYNCHRONIZER_IDENTIFICATION FORCED_IF_ASYNCHRONOUS" *)
-reg [4:0] ss_cpu_sync, ss_cpu_latched, ss_game_sync, ss_game_latched;
+reg [4:0] ss_cpu_sync, ss_cpu_latched;
+(* altera_attribute = "-name SYNCHRONIZER_IDENTIFICATION FORCED_IF_ASYNCHRONOUS" *)
+reg [5:0] ss_game_sync, ss_game_latched;
 assign {ss_main_park48, ss_sound_park48, ss_resume48, ss_hold48, ss_replay48} = ss_cpu_latched;
-assign {ss_main_entered, ss_sound_entered, ss_main_parked, ss_sound_parked, ss_replay_done} = ss_game_latched;
+assign {ss_score_active, ss_main_entered, ss_sound_entered, ss_main_parked,
+        ss_sound_parked, ss_replay_done} = ss_game_latched;
 
 always @(posedge clk48) begin
     ss_cpu_sync    <= rst48 ? 5'd0 : ss_to_cpu;
     ss_cpu_latched <= ss_cpu_sync;
 end
 always @(posedge clk) begin
-    ss_game_sync    <= {ss_main_entered48, ss_sound_entered48, ss_main_parked48, ss_sound_parked48, ss_replay_done48};
+    ss_game_sync    <= {score_active, ss_main_entered48, ss_sound_entered48,
+                       ss_main_parked48, ss_sound_parked48, ss_replay_done48};
     ss_game_latched <= ss_game_sync;
 end
 
@@ -85,6 +90,7 @@ assign ddr_be = 8'hff;
 
 jtcps1_savestate #(.PAYLOAD_QWORDS(STATE_QWORDS)) u_savestate(
     .clk(clk), .rst(ss_reset), .allow(!ioctl_ram),
+    .score_active(ss_score_active),
     .lvbl(LVBL), .rom_load(ioctl_rom), .rom_wr(ioctl_wr && !ioctl_ram), .rom_data(ioctl_dout),
     .slot(ss_slot), .save(ss_save), .load(ss_load),
     .busy(ss_busy), .info_req(ss_info_req), .info(ss_info),

@@ -23,6 +23,7 @@ struct Fixture {
     Vtop top{&context};
     std::vector<uint16_t> mem = std::vector<uint16_t>(0x400000);
     std::vector<uint64_t> ddr = std::vector<uint64_t>(slot_size*4);
+    std::vector<uint8_t> score_prom;
     unsigned long tick_count = 0;
     unsigned long rotated_during_snapshot = 0;
     uint8_t next_bank = 0, bank = 0, beat = 0, read_len = 0;
@@ -158,19 +159,26 @@ struct Fixture {
             // Main, Z80, samples and graphics are provided by the SDRAM
             // model. Load the DSP firmware through the game's ROM port.
             // Encoded range starts for audio, samples, graphics and DSP.
-            const uint8_t starts[] = {4,0,5,0,6,0,8,0};
-            write_ioctl(i, i<8 ? starts[i] : 0);
+            const uint8_t starts[] = {4,0,5,0,6,0,8,0,16,0};
 #else
-            write_ioctl(i,0);
+            const uint8_t starts[] = {4,0,5,0,6,0,8,0};
 #endif
+            write_ioctl(i, i<sizeof(starts) ? starts[i] : 0);
         }
 #ifdef CPS15_TEST
         std::ifstream firmware("test.bin",std::ios::binary);
         const std::vector<uint8_t> dsp{std::istreambuf_iterator<char>(firmware), {}};
         check(dsp.size()>=0x2000,"assembled synthetic DSP firmware");
         for(unsigned i=0;i<0x2000;++i) write_ioctl(0x2040+i,dsp[i^1]);
+        constexpr unsigned score_start = 0x4040;
+#else
+        constexpr unsigned score_start = 0x2040;
+#endif
+        for(unsigned i=0;i<score_prom.size();++i) write_ioctl(score_start+i,score_prom[i]);
         for(unsigned i=0;i<10;++i) tick();
+        check(top.score_present,"loaded score PROM through the ROM download");
         top.ioctl_rom=0;
+#ifdef CPS15_TEST
         top.ioctl_ram=1;
         for(unsigned i=0;i<128;++i) write_ioctl(i,0xa5^i);
         top.ioctl_ram=0;
@@ -181,22 +189,34 @@ struct Fixture {
     }
     void run() {
         for (unsigned i=0;i<4;++i) ddr[i*slot_size] = 0xffffffff;
-        mem[0]=0x00ff; mem[1]=0xf800; mem[3]=0x1000;
+        // Run the main CPU from the optional score PROM. The monitor must
+        // remain accessible during a snapshot even with this ROM mapped.
+        mem[0]=0x00ff; mem[1]=0xf800; mem[2]=0x0050; mem[3]=0;
         const uint16_t m68k[] = {
             0x33fc,0,0x0080,0x0030, // release PPU reset
             0x7000, // moveq #0,d0
-            0x5240, // loop: addq.w #1,d0
+            0x4a79,0x00ff,0x3002, // loop: test requested score transaction
+            0x6716, // bypass transaction when the test has not requested one
+            0x13fc,0x0001,0x0050,0x1003, // report score transaction active
+            0x4a79,0x00ff,0x3002, // wait until the test releases us
+            0x66f8,
+            0x4239,0x0050,0x1003, // report score transaction complete
+            0x5240, // addq.w #1,d0
             0x33c0,0x00ff,0x3000, // write main RAM
             0x33c0,0x0090,0x0200, // write video RAM
             0x33c0,0x0080,0x010c, // write CPS-A scroll register
 #ifdef CPS15_TEST
             0x13c0,0x00f1,0x8025, // write sound RAM at the Z80's $C012
-            0x60e4 // branch to addq
+            0x60c6 // branch to loop
 #else
-            0x60ea // branch to addq
+            0x60cc // branch to loop
 #endif
         };
-        std::copy(std::begin(m68k),std::end(m68k),mem.begin()+0x800);
+        score_prom.resize(0x1000);
+        for (unsigned i=0;i<sizeof(m68k)/2;++i) {
+            score_prom[i*2] = m68k[i] >> 8;
+            score_prom[i*2+1] = m68k[i];
+        }
         const uint8_t z80[] = {
 #ifdef CPS15_TEST
             0x31,0xe0,0xcf, // LD SP,$CFE0
@@ -223,8 +243,14 @@ struct Fixture {
         const unsigned slots[] = {0,1,2,3};
         const auto word = [&](unsigned i,unsigned addr){return uint16_t(ddr[slot_size*i+2+addr/4] >> (16*(addr%4)));};
         for (auto i : slots) {
-            if (i==0) request_pad(false,i);
-            else request(false,i);
+            if (i==0) {
+                mem[work+0x1801]=1;
+                until([&]{return top.score_active;}, "start score transaction");
+                request_pad(false,i);
+                for (unsigned delay=0;delay<1700000;++delay) tick(); // spans a VBlank
+                check(top.phase==1,"save waited for the score transaction");
+                mem[work+0x1801]=0;
+            } else request(false,i);
 #ifdef CPS15_TEST
             until([&]{return top.phase==9;},"save release");
             expected_audio[i]=audio_trace([]{});
@@ -252,11 +278,13 @@ struct Fixture {
                 i+1,tick_count,expected_work[i],expected_scroll[i],expected_sound[i]);
         }
         const auto restore = [&](unsigned i, bool pad = false) {
-#ifdef CPS15_TEST
             top.ioctl_ram=1;
+#ifdef CPS15_TEST
             for(unsigned n=0;n<128;++n) write_ioctl(n,0x5a^n);
-            top.ioctl_ram=0;
 #endif
+            write_ioctl(128,0x42);
+            write_ioctl(129,0x24);
+            top.ioctl_ram=0;
             if (pad) request_pad(true,i);
             else request(true,i);
             until([&]{return top.replay;},"start sound replay");
@@ -294,6 +322,13 @@ struct Fixture {
             check(audio_trace(resumed)==expected_audio[i],"restored consecutive DSP audio samples and phase");
 #endif
             until(resumed,"resumed both CPUs");
+            check(top.score_reconcile,"successful load requested a score merge");
+            top.ioctl_ram=1;
+            top.ioctl_addr=128;
+            tick();
+            tick();
+            check(top.nvram_byte==0x42,"snapshot preserved the separate score EEPROM");
+            top.ioctl_ram=0;
             std::printf("Loaded slot %u and resumed both CPUs at cycle %lu\n", i+1,tick_count);
         };
         restore(3);

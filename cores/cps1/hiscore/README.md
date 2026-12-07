@@ -17,6 +17,11 @@ To import Warriors of Fate settings, copy the original 128-byte `.nvm` to
 the variant's filename. Rankings use a versioned record with a CRC and a
 commit marker. A blank or invalid record leaves the game's default rankings.
 
+Loading a save state leaves the score EEPROM intact. When the next name
+entry finishes, the game merges the retained results with any eligible
+rankings recorded after that snapshot. A snapshot requested during a score
+transaction waits for the transaction to finish.
+
 Generate the standard and optional MiSTer MRAs with the checked-in patches
 and score binaries.
 

@@ -1,7 +1,10 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
         .text
         .equ SCORE_PROFILE, 0x0101
-        .equ SCORE_BYTES, 404
+        .equ SCORE_ROWS, 50
+        .equ SCORE_FIRST, 0xff0000
+        .equ SCORE_BEST, 0xffa8c2
+        .equ SCORE_VALUE_OFFSET, 4
 
         .globl score_init, score_name_end, score_name_timeout
 score_init:
@@ -27,9 +30,9 @@ score_name_timeout:
         jmp     0xe236
 
 score_ranges:
-        .long   0xff0000                 /* 50 eight-byte ranking rows */
-        .word   400/2-1
-        .long   0xffa8c2                 /* independent running best */
+        .long   SCORE_FIRST
+        .word   SCORE_ROWS*4-1
+        .long   SCORE_BEST
         .word   4/2-1
         .long   0
 

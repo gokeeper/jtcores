@@ -4,7 +4,7 @@
 
 module jtcps1_main(
 `ifdef CPS1_SAVESTATE
-    input              ss_park, ss_resume,
+    input              ss_park, ss_resume, ss_replay,
     output             ss_entered, ss_parked,
     input       [ 2:0] ss_addr,
     input              ss_wr,
@@ -72,6 +72,7 @@ module jtcps1_main(
     output      [11:1] score_addr,
     input       [15:0] score_data,
     output reg  [ 2:0] score_serial,
+    output reg         score_active,
     input              score_sdo,
 `endif
     // DIP switches
@@ -136,19 +137,33 @@ assign UDSWn = RnW | UDSn;
 assign LDSWn = RnW | LDSn;
 
 `ifdef MISTER
-wire        score_cs, score_port_cs, score_read_cs;
+wire        score_cs, score_port_cs, score_ctrl_cs, score_read_cs;
 reg  [ 1:0] score_read;
+reg         score_reconcile;
 assign score_addr    = A[11:1];
 assign score_cs      = score_present && !ASn && BGACKn && RnW && A[23:12]==12'h500;
 assign score_port_cs = score_present && !ASn && BGACKn && {A,1'b0}==24'h501000;
-assign score_read_cs = score_cs | (score_port_cs & RnW);
+assign score_ctrl_cs = score_present && !ASn && BGACKn && {A,1'b0}==24'h501002;
+assign score_read_cs = score_cs | ((score_port_cs | score_ctrl_cs) & RnW);
 
 always @(posedge clk) begin
     if( rst || !score_read_cs ) score_read <= 0;
     else                       score_read <= {score_read[0],1'b1};
-    if( rst ) score_serial <= 0;
-    else if( cpu_cen && score_port_cs && !LDSWn )
-        score_serial <= {cpu_dout[7:6], cpu_dout[0]};
+    if( rst ) begin
+        score_serial    <= 0;
+        score_active    <= 0;
+        score_reconcile <= 0;
+    end else begin
+        if( cpu_cen && score_port_cs && !LDSWn )
+            score_serial <= {cpu_dout[7:6], cpu_dout[0]};
+        if( cpu_cen && score_ctrl_cs && !LDSWn ) begin
+            score_active <= cpu_dout[0];
+            if( cpu_dout[1] ) score_reconcile <= 0;
+        end
+`ifdef CPS1_SAVESTATE
+        if( ss_replay && score_present ) score_reconcile <= 1;
+`endif
+    end
 end
 `endif
 
@@ -422,7 +437,8 @@ always @(posedge clk) begin
         sys_sel <= dial_cs | joy_cs | joy3_cs | joy4_cs | sys_cs;
         cpu_din <=
 `ifdef MISTER
-                    score_read_cs       ? (score_cs ? score_data : {15'd0,score_sdo}) :
+                    score_read_cs       ? (score_cs ? score_data :
+                                           {15'd0,score_ctrl_cs ? score_reconcile : score_sdo}) :
 `endif
                     sys_sel             ? sys_data : (
                    (ram_cs | vram_cs )  ? ram_data : (
@@ -443,7 +459,7 @@ end
 wire       inta_n;
 wire       bus_cs =   |{
 `ifdef MISTER
-    score_cs, score_port_cs,
+    score_cs, score_port_cs, score_ctrl_cs,
 `endif
 `ifdef CPS15
     main2qs_cs,
@@ -611,7 +627,7 @@ fx68k u_cpu(
     .BERRn      ( BERRn       ),
     // Bus arbitrion
 `ifdef CPS1_SAVESTATE
-    .HALTn      ( dip_pause | ss_park ),
+    .HALTn      ( dip_pause | ss_park | score_active ),
 `else
     .HALTn      ( dip_pause   ),
 `endif
@@ -691,7 +707,10 @@ assign cpu_dout = 16'd0;
 assign fave    = 16'd0;
 `ifdef MISTER
 assign score_addr = 0;
-initial score_serial = 0;
+initial begin
+    score_serial = 0;
+    score_active = 0;
+end
 `endif
 
 initial begin

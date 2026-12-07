@@ -3,7 +3,7 @@
 module jtcps1_savestate #(
     parameter [15:0] PAYLOAD_QWORDS = 16'h8e82
 )(
-    input             clk, rst, allow,
+    input             clk, rst, allow, score_active,
     input             lvbl, rom_load, rom_wr,
     input      [ 7:0] rom_data,
     input      [ 1:0] slot,
@@ -37,7 +37,7 @@ localparam [7:0] INFO_LOADED=1, INFO_INVALID=2, INFO_TIMEOUT=3;
 
 reg [3:0] phase;
 reg [1:0] active_slot, previous_cmd;
-reg       loading, request_main, request_sound;
+reg       loading, request_main, request_sound, retry_score;
 reg       lvbl_last;
 reg [23:0] wait_count;
 reg [ 2:0] release_wait;
@@ -117,11 +117,13 @@ always @(posedge clk) begin
         info          <= 0;
         wait_count    <= 0;
         release_wait  <= 0;
+        retry_score   <= 0;
     end else if(timeout) begin
         info         <= INFO_TIMEOUT;
         info_req     <= 1;
         phase        <= RELEASE;
         release_wait <= 0;
+        retry_score  <= 0;
     end else begin
         if(waiting) wait_count <= wait_count + 1'b1;
         case(phase)
@@ -131,15 +133,23 @@ always @(posedge clk) begin
                 wait_count  <= 0;
                 phase       <= WAIT_VBL;
             end
-            WAIT_VBL: if(next_vblank) begin
+            WAIT_VBL: if(next_vblank && !score_active) begin
                 request_main <= 1;
                 wait_count   <= 0;
                 phase        <= MAIN;
             end
             MAIN: if(main_parked) begin
-                request_sound <= 1;
-                wait_count    <= 0;
-                phase         <= SOUND;
+                // A score transaction can start before the CPU acknowledges
+                // its interrupt. Resume it and park again after the write.
+                if(score_active) begin
+                    retry_score  <= 1;
+                    release_wait <= 0;
+                    phase        <= RELEASE;
+                end else begin
+                    request_sound <= 1;
+                    wait_count    <= 0;
+                    phase         <= SOUND;
+                end
             end
             SOUND: if(sound_parked) begin
                 wait_count <= 0;
@@ -168,7 +178,9 @@ always @(posedge clk) begin
                 if((&release_wait) && !main_entered && !sound_entered) begin
                     request_main  <= 0;
                     request_sound <= 0;
-                    phase         <= IDLE;
+                    phase         <= retry_score ? WAIT_VBL : IDLE;
+                    retry_score   <= 0;
+                    wait_count    <= 0;
                 end
             end
             default: phase <= IDLE;

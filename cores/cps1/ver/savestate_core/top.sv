@@ -29,6 +29,7 @@ module top(
     output [15:0] z80_pc,
     output [22:0] main_pc,
     output [7:0] nvram_byte, main_to_z80,
+    output score_present, score_active, score_reconcile,
     output [15:0] dsp_word, dsp_pc, dsp_sample_l, dsp_sample_r,
     output dsp_sample
 );
@@ -108,6 +109,9 @@ assign scroll = wrapper.u_game.u_video.u_mmr.hpos1;
 assign vram_word = {wrapper.u_game.u_ram.u_vram.gen_vram[0].u_ram.u_hi.u_ram.mem['h100],
                     wrapper.u_game.u_ram.u_vram.gen_vram[0].u_ram.u_lo.u_ram.mem['h100]};
 assign replay = wrapper.u_game.ss_replay;
+assign score_present = wrapper.u_game.score_present;
+assign score_active = wrapper.u_game.score_active;
+assign score_reconcile = wrapper.u_game.u_main.score_reconcile;
 assign phase = wrapper.u_game.u_savestate.phase;
 assign ddr_phase = wrapper.u_game.u_savestate.u_ddr.phase;
 assign ss_word_addr = wrapper.u_game.ss_word_addr;
