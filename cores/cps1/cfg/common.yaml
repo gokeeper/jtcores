@@ -48,6 +48,10 @@ jtframe:
   - from: clocking
     get:
       - jtframe_cen48.v
+  - from: clocking
+    when: [JTFRAME_MR_NVRAM_AUTOSAVE]
+    get:
+      - jtframe_crossclk_strobe.v
 jteeprom:
   - get:
     - jt9346_16b8b.v

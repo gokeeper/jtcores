@@ -24,6 +24,10 @@ module jtcps1_score #(
     output [15:0] score_data,
     output reg    score_present = 0,
     input  [ 2:0] serial,
+`ifdef JTFRAME_MR_NVRAM_AUTOSAVE
+    input         score_committed,
+    output        nvram_upload_req,
+`endif
     output        serial_out
 );
 
@@ -39,6 +43,16 @@ wire        score_dump_wr = ioctl_wr && ioctl_ram && score_dump_addr;
 assign settings_wr = ioctl_wr && ioctl_ram && settings_addr;
 assign ioctl_din   = settings_addr ? settings_dout : score_dump_addr ? score_dout : 8'hff;
 assign firmware_we = prom_we && !score_we;
+
+`ifdef JTFRAME_MR_NVRAM_AUTOSAVE
+// The ROM signals success after writing the CRC and commit marker.
+jtframe_crossclk_strobe u_upload_req(
+    .clk_in  ( clk_cpu          ),
+    .clk_out ( clk              ),
+    .stin    ( score_committed  ),
+    .stout   ( nvram_upload_req )
+);
+`endif
 
 // Header and PROM use the download clock. Score code remains available across
 // game resets, and each new ROM download has to load its own complete PROM.

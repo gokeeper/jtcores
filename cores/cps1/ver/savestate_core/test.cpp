@@ -26,6 +26,7 @@ struct Fixture {
     std::vector<uint8_t> score_prom;
     unsigned long tick_count = 0;
     unsigned long rotated_during_snapshot = 0;
+    unsigned score_uploads = 0;
     uint8_t next_bank = 0, bank = 0, beat = 0, read_len = 0;
     uint32_t base = 0;
     int ddr_delay = 0;
@@ -85,6 +86,7 @@ struct Fixture {
         top.clk = 1;
         top.clk48 = tick_count++ & 1;
         top.eval();
+        if (top.nvram_upload_req) ++score_uploads;
     }
     template<class Pred> void until(Pred pred, const char* what, unsigned max = 26000000) {
         for (unsigned i=0; i<max; ++i) {
@@ -196,20 +198,20 @@ struct Fixture {
             0x33fc,0,0x0080,0x0030, // release PPU reset
             0x7000, // moveq #0,d0
             0x4a79,0x00ff,0x3002, // loop: test requested score transaction
-            0x6716, // bypass transaction when the test has not requested one
+            0x6718, // bypass transaction when the test has not requested one
             0x13fc,0x0001,0x0050,0x1003, // report score transaction active
             0x4a79,0x00ff,0x3002, // wait until the test releases us
             0x66f8,
-            0x4239,0x0050,0x1003, // report score transaction complete
+            0x13fc,0x0002,0x0050,0x1003, // report score record committed
             0x5240, // addq.w #1,d0
             0x33c0,0x00ff,0x3000, // write main RAM
             0x33c0,0x0090,0x0200, // write video RAM
             0x33c0,0x0080,0x010c, // write CPS-A scroll register
 #ifdef CPS15_TEST
             0x13c0,0x00f1,0x8025, // write sound RAM at the Z80's $C012
-            0x60c6 // branch to loop
+            0x60c4 // branch to loop
 #else
-            0x60cc // branch to loop
+            0x60ca // branch to loop
 #endif
         };
         score_prom.resize(0x1000);
@@ -249,6 +251,7 @@ struct Fixture {
                 request_pad(false,i);
                 for (unsigned delay=0;delay<1700000;++delay) tick(); // spans a VBlank
                 check(top.phase==1,"save waited for the score transaction");
+                check(score_uploads==0,"uncommitted score data was not queued for upload");
                 mem[work+0x1801]=0;
             } else request(false,i);
 #ifdef CPS15_TEST
@@ -256,6 +259,7 @@ struct Fixture {
             expected_audio[i]=audio_trace([]{});
 #endif
             until([&]{return !top.busy;},"save");
+            check(score_uploads==1,"score commit queued exactly one NVRAM upload");
             check(ddr[slot_size*i] == uint64_t(state_words+2)*2<<32,"slot published valid image");
             expected_work[i]=word(i,0x1800);
             expected_scroll[i]=word(i,0x22026);
@@ -323,6 +327,7 @@ struct Fixture {
 #endif
             until(resumed,"resumed both CPUs");
             check(top.score_reconcile,"successful load requested a score merge");
+            check(score_uploads==1,"loading a state left the NVRAM upload count unchanged");
             top.ioctl_ram=1;
             top.ioctl_addr=128;
             tick();

@@ -29,7 +29,7 @@ module top(
     output [15:0] z80_pc,
     output [22:0] main_pc,
     output [7:0] nvram_byte, main_to_z80,
-    output score_present, score_active, score_reconcile,
+    output score_present, score_active, score_reconcile, nvram_upload_req,
     output [15:0] dsp_word, dsp_pc, dsp_sample_l, dsp_sample_r,
     output dsp_sample
 );
@@ -78,6 +78,7 @@ jtcps1_game_sdram wrapper(
     .ddr_burstcnt(game_burst), .ddr_addr(game_addr), .ddr_rd(game_rd), .ddr_we(game_wr), .ddr_be(game_be), .ddr_din(game_data),
     .ddr_busy(game_busy), .ddr_dout(ddr_dout), .ddr_dout_ready(game_ready),
     .ioctl_addr(ioctl_addr), .ioctl_dout(ioctl_dout), .ioctl_wr(ioctl_wr), .ioctl_rom(ioctl_rom), .ioctl_ram(ioctl_ram),
+    .nvram_upload_req(nvram_upload_req),
     .ioctl_cart(1'b0), .ioctl_din(nvram_byte), .dwnld_busy(), .data_read(data_read),
     .ba0_addr(ba0_addr), .ba1_addr(ba1_addr), .ba2_addr(ba2_addr), .ba3_addr(ba3_addr),
     .ba_rd(ba_rd), .ba_wr(ba_wr), .ba_dst(ba_dst), .ba_dok(ba_dok), .ba_rdy(ba_rdy), .ba_ack(ba_ack),

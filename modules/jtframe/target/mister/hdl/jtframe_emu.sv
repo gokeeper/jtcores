@@ -453,6 +453,9 @@ wire [COLORW-1:0] red, green, blue;
 wire              LHBL, LVBL;
 wire              hs, vs, sample;
 wire              ioctl_ram;
+`ifdef JTFRAME_MR_NVRAM_AUTOSAVE
+wire              nvram_upload_req;
+`endif
 wire              game_rx, game_tx;
 
 `ifndef JTFRAME_UART
@@ -664,6 +667,9 @@ u_frame(
     .ioctl_wr       ( ioctl_wr       ),
     .ioctl_ram      ( ioctl_ram      ),
     .ioctl_din      ( ioctl_din      ),
+`ifdef JTFRAME_MR_NVRAM_AUTOSAVE
+    .nvram_upload_req( nvram_upload_req ),
+`endif
 
     .ioctl_rom      ( ioctl_rom      ),
     .ioctl_cart     ( ioctl_cart     ),

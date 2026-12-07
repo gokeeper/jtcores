@@ -43,6 +43,7 @@ JTFRAME_OSD_NOCREDITS
 
 [mister]
 CORE_OSD=OD,Turbo,Off,On;
+JTFRAME_MR_NVRAM_AUTOSAVE
 # disabling the latch increases object throughput. MiST/SiDi keep it for timing
 CPS_OBJ_LATCH=0
 

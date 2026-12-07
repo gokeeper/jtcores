@@ -67,6 +67,9 @@
     output   [ 7:0] ioctl_din,
     input    [ 7:0] ioctl_dout, `endif
     input           ioctl_ram,
+`ifdef JTFRAME_MR_NVRAM_AUTOSAVE
+    output          nvram_upload_req,
+`endif
     input           ioctl_cart,
     // Explicit ports
 {{- range .Ports}}

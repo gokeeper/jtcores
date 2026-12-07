@@ -42,7 +42,7 @@ wire [11:1] score_addr;
 wire [15:0] score_data;
 wire [ 2:0] score_serial;
 wire [ 7:0] settings_dout;
-wire        score_present, score_sdo, score_active, settings_wr;
+wire        score_present, score_sdo, score_active, score_committed, settings_wr;
 wire        firmware_we;
 `else
 wire        firmware_we = prom_we;
@@ -169,6 +169,7 @@ jtcps1_main u_main(
     .score_data   ( score_data      ),
     .score_serial ( score_serial    ),
     .score_active ( score_active    ),
+    .score_committed( score_committed ),
     .score_sdo    ( score_sdo       ),
 `endif
     // DIP switches
@@ -398,6 +399,10 @@ jtcps1_score #(.HEADER_ADDR(6'd8)) u_score(
     .score_data    ( score_data    ),
     .score_present ( score_present ),
     .serial        ( score_serial  ),
+`ifdef JTFRAME_MR_NVRAM_AUTOSAVE
+    .score_committed( score_committed ),
+    .nvram_upload_req( nvram_upload_req ),
+`endif
     .serial_out    ( score_sdo     )
 );
 `endif

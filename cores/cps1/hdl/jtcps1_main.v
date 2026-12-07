@@ -73,6 +73,7 @@ module jtcps1_main(
     input       [15:0] score_data,
     output reg  [ 2:0] score_serial,
     output reg         score_active,
+    output             score_committed,
     input              score_sdo,
 `endif
     // DIP switches
@@ -137,7 +138,7 @@ assign UDSWn = RnW | UDSn;
 assign LDSWn = RnW | LDSn;
 
 `ifdef MISTER
-wire        score_cs, score_port_cs, score_ctrl_cs, score_read_cs;
+wire        score_cs, score_port_cs, score_ctrl_cs, score_read_cs, score_ctrl_wr;
 reg  [ 1:0] score_read;
 reg         score_reconcile;
 assign score_addr    = A[11:1];
@@ -145,6 +146,8 @@ assign score_cs      = score_present && !ASn && BGACKn && RnW && A[23:12]==12'h5
 assign score_port_cs = score_present && !ASn && BGACKn && {A,1'b0}==24'h501000;
 assign score_ctrl_cs = score_present && !ASn && BGACKn && {A,1'b0}==24'h501002;
 assign score_read_cs = score_cs | ((score_port_cs | score_ctrl_cs) & RnW);
+assign score_ctrl_wr = cpu_cen && score_ctrl_cs && !LDSWn;
+assign score_committed = !rst && score_ctrl_wr && cpu_dout[1];
 
 always @(posedge clk) begin
     if( rst || !score_read_cs ) score_read <= 0;
@@ -156,7 +159,7 @@ always @(posedge clk) begin
     end else begin
         if( cpu_cen && score_port_cs && !LDSWn )
             score_serial <= {cpu_dout[7:6], cpu_dout[0]};
-        if( cpu_cen && score_ctrl_cs && !LDSWn ) begin
+        if( score_ctrl_wr ) begin
             score_active <= cpu_dout[0];
             if( cpu_dout[1] ) score_reconcile <= 0;
         end
