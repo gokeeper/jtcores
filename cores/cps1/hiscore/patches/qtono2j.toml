@@ -1,0 +1,17 @@
+# Generated with jtframe mra --patch. Edit the assembly or profile instead.
+
+[ROM]
+fingerprint = "86d8367a341006f8c4b8bba03983e471f4d972cef2f0ed4fe72e31a95c9b6496"
+binary_sha256 = "c3c672512893d7950af97eb702527b9e2083d2842ba29b4fe912927cb39e86a6"
+
+[[ROM.patches]]
+setname = "qtono2j"
+altversion = "High Scores"
+offset = 0x11E8
+data = "f9 ?? 50 ?? 00 00"
+
+[[ROM.patches]]
+setname = "qtono2j"
+altversion = "High Scores"
+offset = 0x1D1D6
+data = "f9 ?? 50 ?? 0e 00"

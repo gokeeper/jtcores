@@ -1,0 +1,17 @@
+# Generated with jtframe mra --patch. Edit the assembly or profile instead.
+
+[ROM]
+fingerprint = "a18e0f59ecf8bd3ce6df546753e9f752b7a89f22d9b1d4480b87322a8d6d65f0"
+binary_sha256 = "3815610649193455199cc6843193b59fe0b4b70060534b86f0668fff915ad22e"
+
+[[ROM.patches]]
+setname = "cworld2j"
+altversion = "High Scores"
+offset = 0x14362
+data = "f9 4e 50 ?? 00 00 71 4e 71 4e 71 ??"
+
+[[ROM.patches]]
+setname = "cworld2j"
+altversion = "High Scores"
+offset = 0x14728
+data = "f9 4e 50 ?? 0e 00 71 4e 71 4e 71 4e"

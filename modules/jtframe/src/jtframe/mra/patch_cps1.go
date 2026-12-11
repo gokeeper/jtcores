@@ -20,6 +20,7 @@ type cps1Layout struct {
 	parts       *xmlnode.XMLNode
 	members     []MameROM
 	size        int
+	pang3       bool
 	fingerprint string
 }
 
@@ -60,9 +61,15 @@ func cps1_rom_layout(parsed ParsedMachine, cfg Mame2MRA) (cps1Layout, error) {
 		}
 	}
 	nodes := parts.node.GetChildren()
-	if len(emitted) < len(nodes)+1 || len(rawdata2bytes(emitted[0].GetText())) != 64 {
+	if len(emitted) < len(nodes)+1 {
 		return layout, fmt.Errorf("stock MRA header or maincpu parts are missing")
 	}
+	header := rawdata2bytes(emitted[0].GetText())
+	if len(header) != 64 {
+		return layout, fmt.Errorf("stock MRA header or maincpu parts are missing")
+	}
+	// Other games can have an unpopulated configuration byte (0xff).
+	pang3 := (parsed.machine.Name == "pang3" || parsed.machine.Cloneof == "pang3") && header[39]&0x80 != 0
 	for i, node := range nodes {
 		if !slices.Equal(strings.Fields(node.Dump()), strings.Fields(emitted[i+1].Dump())) {
 			return layout, fmt.Errorf("stock MRA maincpu part %d layout mismatch", i)
@@ -73,9 +80,12 @@ func cps1_rom_layout(parsed ParsedMachine, cfg Mame2MRA) (cps1Layout, error) {
 	for _, part := range roms {
 		fmt.Fprintf(digest, "%s %s %06x %s\n", part.Name, part.Crc, part.Size, part.Sha1)
 	}
+	if pang3 {
+		fmt.Fprintln(digest, "pang3")
+	}
 	return cps1Layout{
 		archives: rom.GetAttr("zip"), parts: &parts.node, members: roms,
-		size: parts.length, fingerprint: fmt.Sprintf("%x", digest.Sum(nil)),
+		size: parts.length, pang3: pang3, fingerprint: fmt.Sprintf("%x", digest.Sum(nil)),
 	}, nil
 }
 
@@ -142,6 +152,29 @@ func (args *Args) generate_cps1_sources(source patchSource, machines []ParsedMac
 	return nil
 }
 
+// jtcps1_main decrypts the low byte in the upper half of Pang! 3
+// program ROM. The PROM itself is mapped separately and is unencrypted.
+func pang3_transform_hook(data []byte, address int, encode bool) {
+	mask := [...]byte{0x04, 0x21, 0x01, 0x50, 0x40, 0x06, 0x08, 0x88}
+	initial := byte(0xd8)
+	if encode {
+		mask = [...]byte{0x04, 0x21, 0x01, 0x40, 0x18, 0x06, 0x10, 0xc0}
+		initial = 0x88
+	}
+	for i := 1; i < len(data); i += 2 {
+		if (address+i)&0x80000 == 0 {
+			continue
+		}
+		converted := initial
+		for bit, value := range mask {
+			if data[i]&(1<<bit) != 0 {
+				converted ^= value
+			}
+		}
+		data[i] = converted
+	}
+}
+
 func (args *Args) generate_cps1_profile(source patchSource, parsed ParsedMachine, profile cps1Profile) error {
 	setname := parsed.machine.Name
 	layout, err := cps1_rom_layout(parsed, args.mra_cfg)
@@ -172,7 +205,12 @@ func (args *Args) generate_cps1_profile(source patchSource, parsed ParsedMachine
 		}
 		address, length := *hook.Address, *hook.Length
 		original := patch_slice(stock, address, length)
-		if address&1 != 0 || length < 6 || length&1 != 0 || !verify_patch_hash(original, hook.Sha256) {
+		instructions := original
+		if layout.pang3 {
+			instructions = slices.Clone(original)
+			pang3_transform_hook(instructions, address, false)
+		}
+		if address&1 != 0 || length < 6 || length&1 != 0 || !verify_patch_hash(instructions, hook.Sha256) {
 			return fmt.Errorf("invalid hook range or opcode hash mismatch at %#x", address)
 		}
 		target, err := score_entry_address(code, symbols, hook.Symbol)
@@ -184,6 +222,9 @@ func (args *Args) generate_cps1_profile(source patchSource, parsed ParsedMachine
 		binary.BigEndian.PutUint32(data[2:], uint32(target))
 		for offset := 6; offset < length; offset += 2 {
 			binary.BigEndian.PutUint16(data[offset:], 0x4e71) // NOP
+		}
+		if layout.pang3 {
+			pang3_transform_hook(data, address, true)
 		}
 		var bytes []string
 		for i := 0; i < length; i += 2 {

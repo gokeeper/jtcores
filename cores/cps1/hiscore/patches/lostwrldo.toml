@@ -1,0 +1,17 @@
+# Generated with jtframe mra --patch. Edit the assembly or profile instead.
+
+[ROM]
+fingerprint = "1839813dce3ed01cfc0184be98de7b11689af79a5aea196a076b3013651bdf0d"
+binary_sha256 = "2af84a4a05199f029bb760ecb63d2dfa23869895381d83dae9f16ec5979b37c6"
+
+[[ROM.patches]]
+setname = "lostwrldo"
+altversion = "High Scores"
+offset = 0x1268
+data = "f9 4e 50 00 00 00 71 4e 71 4e 71 4e 71 ??"
+
+[[ROM.patches]]
+setname = "lostwrldo"
+altversion = "High Scores"
+offset = 0x12FFA
+data = "f9 4e 50 00 10 00 71 4e 71 ??"

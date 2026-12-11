@@ -1,0 +1,17 @@
+# Generated with jtframe mra --patch. Edit the assembly or profile instead.
+
+[ROM]
+fingerprint = "40ad1960eb82df056a1de7b43940677f3813dd0dd6e7781417655147a82180ab"
+binary_sha256 = "dbee6dedca2f90a766f41649d155272aa44ac384c9e93d2e5aad281b9fd06a8d"
+
+[[ROM.patches]]
+setname = "nemo"
+altversion = "High Scores"
+offset = 0xBF8
+data = "f9 4e 50 00 00 00 71 4e 71 4e 71 4e 71 4e"
+
+[[ROM.patches]]
+setname = "nemo"
+altversion = "High Scores"
+offset = 0x9EE6
+data = "f9 4e 50 ?? 18 00 71 4e 71 4e 71 4e"

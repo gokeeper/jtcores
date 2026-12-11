@@ -1,0 +1,17 @@
+# Generated with jtframe mra --patch. Edit the assembly or profile instead.
+
+[ROM]
+fingerprint = "42edf61c675e306545a024a8256a5b3c7dd288e17c9ed962af152b04d43efed4"
+binary_sha256 = "b8f43497380bf88451e6a0d5fb590aa56f210cd8ad66a618733b368e45eb27de"
+
+[[ROM.patches]]
+setname = "daimakai"
+altversion = "High Scores"
+offset = 0x643CA
+data = "f9 4e 50 00 00 00 71 4e 71 4e 71 4e"
+
+[[ROM.patches]]
+setname = "daimakai"
+altversion = "High Scores"
+offset = 0x67CD0
+data = "f9 4e 50 00 16 00"

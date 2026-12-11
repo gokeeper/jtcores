@@ -1,0 +1,17 @@
+# Generated with jtframe mra --patch. Edit the assembly or profile instead.
+
+[ROM]
+fingerprint = "9150d45a4255cd337dafe5434d2f95fa915c1532a9fc6a6ae01a282a3c5bf6cb"
+binary_sha256 = "4f0b9c75e08c1dbf2a30d7f2d9e5cfb48e56adfacb2df11d0a8d587790d14f9e"
+
+[[ROM.patches]]
+setname = "sf2ea"
+altversion = "High Scores"
+offset = 0x9C0
+data = "f9 4e 50 00 00 00 71 4e 71 4e"
+
+[[ROM.patches]]
+setname = "sf2ea"
+altversion = "High Scores"
+offset = 0x75A4
+data = "f9 4e 50 ?? 12 ?? 71 4e 71 4e 71 ??"

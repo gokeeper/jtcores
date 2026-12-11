@@ -1,0 +1,19 @@
+fingerprint = "880df87dec8ad2eafed38e3d86400e13c15eab06b056a0413bba510b560fcffe"
+
+[[hooks]]
+address = 0x1482
+length = 14
+sha256 = "356741f726916b4efd846a1805c4e7913662eb86654d1a9668a4e1607a35360d"
+symbol = "score_init"
+
+[[hooks]]
+address = 0xbca8
+length = 12
+sha256 = "7773b565c13aa02e3e57acf072501db1f504aa9f9ad70ebcc218d4c2283bbad3"
+symbol = "score_name_end"
+
+[[hooks]]
+address = 0xbe46
+length = 14
+sha256 = "baf12ae63a438facb0530777adae59bd487cfb8c3241ad3ec8ea4afe0868869a"
+symbol = "score_name_timeout"

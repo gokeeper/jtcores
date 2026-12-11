@@ -1,0 +1,17 @@
+# Generated with jtframe mra --patch. Edit the assembly or profile instead.
+
+[ROM]
+fingerprint = "df1333a67869cebd89aef9512d291d113ec1e83dd724a9dbf2163777460f7794"
+binary_sha256 = "00e386b358e87cedb0db695d4b6c58829f545dc1a1412059672be3a2cb3fd22e"
+
+[[ROM.patches]]
+setname = "kodj"
+altversion = "High Scores"
+offset = 0x1D58
+data = "f9 ?? 50 ?? 00 00"
+
+[[ROM.patches]]
+setname = "kodj"
+altversion = "High Scores"
+offset = 0xA48C
+data = "f9 4e 50 ?? 0e ??"

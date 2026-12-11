@@ -1,0 +1,23 @@
+# Generated with jtframe mra --patch. Edit the assembly or profile instead.
+
+[ROM]
+fingerprint = "a7fbe71f831be6006c9592d862d48407e68d95d6f95f71ad181737b9e955f279"
+binary_sha256 = "4e7a31fd871c358795dbe262a5e3e5d1be82da06d288179418329689237219a3"
+
+[[ROM.patches]]
+setname = "willowj"
+altversion = "High Scores"
+offset = 0x1482
+data = "f9 4e 50 00 00 00 71 4e 71 4e 71 4e 71 4e"
+
+[[ROM.patches]]
+setname = "willowj"
+altversion = "High Scores"
+offset = 0xBAC6
+data = "f9 4e 50 ?? 18 00 71 4e 71 4e 71 4e"
+
+[[ROM.patches]]
+setname = "willowj"
+altversion = "High Scores"
+offset = 0xBC64
+data = "f9 4e 50 ?? 2e 00 71 4e 71 4e 71 4e 71 4e"

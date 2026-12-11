@@ -1,0 +1,23 @@
+# Generated with jtframe mra --patch. Edit the assembly or profile instead.
+
+[ROM]
+fingerprint = "cba37eb4076e6874c3f49ee0cd78aca61d3b15f46ba083f47a3b09af34687e9c"
+binary_sha256 = "1a54b091b793ba9c906943c7336da9a5425664c1efbd856a61e0c1561ec0e00d"
+
+[[ROM.patches]]
+setname = "striderj"
+altversion = "High Scores"
+offset = 0x92E
+data = "f9 4e 50 00 00 00 71 4e 71 4e 71 4e 71 ??"
+
+[[ROM.patches]]
+setname = "striderj"
+altversion = "High Scores"
+offset = 0x36F6
+data = "f9 4e 50 ?? 10 00 71 4e"
+
+[[ROM.patches]]
+setname = "striderj"
+altversion = "High Scores"
+offset = 0x3702
+data = "f9 4e 50 00 ?? ?? 71 4e 71 4e 71 4e 71 4e"

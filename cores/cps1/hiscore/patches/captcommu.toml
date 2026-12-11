@@ -1,0 +1,23 @@
+# Generated with jtframe mra --patch. Edit the assembly or profile instead.
+
+[ROM]
+fingerprint = "f8827f913b6ac9cf8944f73c23ebfde6130bc9c3f3c5af4c7a0118afa779c49f"
+binary_sha256 = "18478726d17efc56a6991e73aef6b4ae3b1125e1856c392156a441cd5ce5a6fc"
+
+[[ROM.patches]]
+setname = "captcommu"
+altversion = "High Scores"
+offset = 0xE86
+data = "f9 ?? 50 00 00 00 71 4e"
+
+[[ROM.patches]]
+setname = "captcommu"
+altversion = "High Scores"
+offset = 0xDFA0
+data = "f9 4e 50 00 10 00 71 4e"
+
+[[ROM.patches]]
+setname = "captcommu"
+altversion = "High Scores"
+offset = 0xE00A
+data = "f9 4e 50 00 28 00 71 4e"

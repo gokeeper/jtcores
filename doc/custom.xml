@@ -156,9 +156,9 @@
 		<description>Street Fighter II': Champion Re-Edit (Hack, v0.29.7)</description>
 		<year>1992</year>
 		<manufacturer>Capcom</manufacturer>
-		<rom name="sf2cre_23b.8f" size="524288" crc="ffa481c9" region="maincpu" offset="0"/>
-		<rom name="sf2cre_22b.7f" size="524288" crc="e2944558" region="maincpu" offset="80000"/>
-		<rom name="sf2cre_21a.6f" size="524288" crc="c9c4acb8" region="maincpu" offset="100000"/>
+		<rom name="sf2cre_23b.8f" size="524288" crc="ffa481c9" sha1="4a980dbc7ed668ce2617b6bc73b244852b8f987d" region="maincpu" offset="0"/>
+		<rom name="sf2cre_22b.7f" size="524288" crc="e2944558" sha1="da83405d8a4ddd6f4d91a45e6207331900bfe6dc" region="maincpu" offset="80000"/>
+		<rom name="sf2cre_21a.6f" size="524288" crc="c9c4acb8" sha1="87dace0d88acb7dafdbae46ee64d12d55ee26571" region="maincpu" offset="100000"/>
 		<rom name="s92_09.11a" size="65536" crc="08f6b60e" region="audiocpu" offset="0"/>
 		<rom name="s92_18.11c" size="131072" crc="7f162009" region="oki" offset="0"/>
 		<rom name="s92_19.12c" size="131072" crc="beade53f" region="oki" offset="20000"/>
@@ -192,9 +192,9 @@
 		<description>Street Fighter II': Special Champion Edition (Sr Street hack)</description>
 		<year>1992</year>
 		<manufacturer>Capcom</manufacturer>
-		<rom name="s2tsce_23.8f" size="524288" crc="ee74bae8" region="maincpu" offset="0"/>
-		<rom name="s2tsce_22.7f" size="524288" crc="eea9b9c0" region="maincpu" offset="80000"/>
-		<rom name="s2tsce_21.6f" size="524288" crc="d6246802" region="maincpu" offset="100000"/>
+		<rom name="s2tsce_23.8f" size="524288" crc="ee74bae8" sha1="1174e3f042dec0907be0d99acc4288379f40bec0" region="maincpu" offset="0"/>
+		<rom name="s2tsce_22.7f" size="524288" crc="eea9b9c0" sha1="30ec78a81125434a7391fc886c7620e1c590f2a4" region="maincpu" offset="80000"/>
+		<rom name="s2tsce_21.6f" size="524288" crc="d6246802" sha1="61b820139696b5da2189195f0e29f59c3790c085" region="maincpu" offset="100000"/>
 		<rom name="s92_09.11a" size="65536" crc="08f6b60e" region="audiocpu" offset="0"/>
 		<rom name="s92_18.11c" size="131072" crc="7f162009" region="oki" offset="0"/>
 		<rom name="s92_19.12c" size="131072" crc="beade53f" region="oki" offset="20000"/>

@@ -1,0 +1,17 @@
+# Generated with jtframe mra --patch. Edit the assembly or profile instead.
+
+[ROM]
+fingerprint = "6c262ec4ade25d378f0b45d09e4738f93c3f3f0872096e6c4226a7b33794ea4f"
+binary_sha256 = "943e6fdff6e063fd577c839c83f6138caf50c12bf83239ec48d54f432896d035"
+
+[[ROM.patches]]
+setname = "punisheru"
+altversion = "High Scores"
+offset = 0x6832
+data = "f9 4e 50 00 ?? 00 71 4e"
+
+[[ROM.patches]]
+setname = "punisheru"
+altversion = "High Scores"
+offset = 0x12E8A
+data = "f9 4e 50 00 10 ?? 71 4e"

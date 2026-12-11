@@ -1,0 +1,23 @@
+# Generated with jtframe mra --patch. Edit the assembly or profile instead.
+
+[ROM]
+fingerprint = "d477e32639c78260e8f4872c9f90076bf0b67da1e660aa5833c4d21d85b0464b"
+binary_sha256 = "7d72e1ceb5bdaf4c9435b5a187d1a84dcdaa403a212358140793dde4826d16bf"
+
+[[ROM.patches]]
+setname = "mswordj"
+altversion = "High Scores"
+offset = 0x19EA
+data = "f9 4e 50 00 00 00 71 4e"
+
+[[ROM.patches]]
+setname = "mswordj"
+altversion = "High Scores"
+offset = 0x16708
+data = "f9 4e 50 00 10 00 71 4e"
+
+[[ROM.patches]]
+setname = "mswordj"
+altversion = "High Scores"
+offset = 0x1984C
+data = "f9 4e 50 ?? 1e 00 71 4e"

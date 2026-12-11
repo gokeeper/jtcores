@@ -1,0 +1,17 @@
+# Generated with jtframe mra --patch. Edit the assembly or profile instead.
+
+[ROM]
+fingerprint = "f9b55d372acbdee7ec7da4731859083d9e216181efa33125aa5a9701d8897581"
+binary_sha256 = "04fc3b5e635a62c07260e9ec87813b414cd0c7d3befb65b7b34c0d73aa9961e3"
+
+[[ROM.patches]]
+setname = "dynwara"
+altversion = "High Scores"
+offset = 0xCB0
+data = "f9 4e 50 00 00 00 71 4e 71 4e 71 4e 71 ??"
+
+[[ROM.patches]]
+setname = "dynwara"
+altversion = "High Scores"
+offset = 0x41AD8
+data = "f9 4e 50 00 10 ?? 71 4e"
